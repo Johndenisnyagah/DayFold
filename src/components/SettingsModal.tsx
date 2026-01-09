@@ -1,0 +1,78 @@
+import { X } from 'lucide-react'
+import type { UserPreferences } from '@/lib/db'
+
+interface SettingsModalProps {
+  isOpen: boolean
+  onClose: () => void
+  preferences: UserPreferences
+  onUpdatePreferences: (updates: Partial<UserPreferences>) => void
+}
+
+export function SettingsModal({
+  isOpen,
+  onClose,
+  preferences,
+  onUpdatePreferences
+}: SettingsModalProps) {
+  if (!isOpen) return null
+
+  return (
+    <>
+      {/* Backdrop */}
+      <div
+        className="fixed inset-0 bg-black/20 dark:bg-black/40 backdrop-blur-sm z-40"
+        onClick={onClose}
+      />
+
+      {/* Modal */}
+      <div className="fixed inset-x-0 top-20 z-50 flex justify-center px-4">
+        <div className="w-full max-w-md bg-white dark:bg-stone-900 rounded-2xl shadow-2xl border border-stone-200 dark:border-stone-700 overflow-hidden">
+          {/* Header */}
+          <div className="flex items-center justify-between px-6 py-4 border-b border-stone-200 dark:border-stone-700">
+            <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-50">
+              Settings
+            </h2>
+            <button
+              onClick={onClose}
+              className="p-1 rounded-lg text-stone-400 dark:text-stone-500 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
+            >
+              <X className="w-5 h-5" strokeWidth={2} />
+            </button>
+          </div>
+
+          {/* Content */}
+          <div className="px-6 py-6 space-y-6">
+            {/* Theme Setting */}
+            <div>
+              <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-3">
+                Week starts on
+              </label>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => onUpdatePreferences({ weekStartsOn: 'monday' })}
+                  className={`flex-1 py-2 px-4 rounded-lg font-medium transition-colors ${
+                    preferences.weekStartsOn === 'monday'
+                      ? 'bg-orange-500 dark:bg-orange-600 text-white'
+                      : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
+                  }`}
+                >
+                  Monday
+                </button>
+                <button
+                  onClick={() => onUpdatePreferences({ weekStartsOn: 'sunday' })}
+                  className={`flex-1 py-2 px-4 rounded-lg font-medium transition-colors ${
+                    preferences.weekStartsOn === 'sunday'
+                      ? 'bg-orange-500 dark:bg-orange-600 text-white'
+                      : 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
+                  }`}
+                >
+                  Sunday
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  )
+}

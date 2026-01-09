@@ -1,0 +1,269 @@
+# DayFold
+
+A calm, minimal weekly task manager with iOS-inspired aesthetics. Built as a local-first web app — all your data stays in your browser, no accounts, no servers, no tracking.
+
+![DayFold Screenshot](https://via.placeholder.com/800x400?text=DayFold+Screenshot)
+
+## ✨ Features
+
+### Core Functionality
+- **📅 Week View** - Focus on one week at a time with a clean accordion interface
+- **✅ Task Management** - Add, edit, complete, and delete tasks with inline editing
+- **🔄 Task Import** - Manually import incomplete tasks from yesterday
+- **🎨 Dark Mode** - System-aware theme switching (light/dark/system)
+- **⚙️ Customization** - Choose Monday or Sunday as your week start
+
+### Design Philosophy
+- **Calm Aesthetics** - iOS-inspired design with system fonts and subtle animations
+- **Local-First** - All data stored in browser IndexedDB, works completely offline
+- **Privacy-First** - No tracking, no analytics, no external dependencies
+- **Minimal Chrome** - Header stays out of the way so tasks stay the hero
+
+## 🚀 Getting Started
+
+### Prerequisites
+- Node.js 18+ (or any modern Node version)
+- npm or yarn
+
+### Installation
+
+1. **Clone the repository**
+   ```bash
+   git clone <repository-url>
+   cd dayfold
+   ```
+
+2. **Install dependencies**
+   ```bash
+   npm install
+   ```
+
+3. **Start the development server**
+   ```bash
+   npm run dev
+   ```
+
+4. **Open your browser**
+   Navigate to `http://localhost:5173` (or the URL shown in your terminal)
+
+### Build for Production
+
+```bash
+npm run build
+```
+
+The optimized build will be in the `dist/` folder, ready to deploy to any static hosting service.
+
+## 📖 Usage Guide
+
+### Managing Tasks
+- **Add a task**: Type in the input field and press Enter or click the plus icon
+- **Complete a task**: Click the checkbox - task gets a strikethrough
+- **Edit a task**: Click on the task text to edit inline
+- **Delete a task**: Hover over a task and click the X button
+- **Expand a day**: Click on any day name to view/manage tasks
+- **Collapse a day**: Click the expanded day name again to minimize
+
+### Importing Yesterday's Tasks
+When viewing today's tasks, you'll see a banner if yesterday has incomplete tasks:
+- Shows count of importable tasks
+- Click "Import" to copy them to today
+- Imported tasks appear at the bottom of your list
+- Banner disappears after import
+
+### Week Navigation
+- **Previous/Next week**: Click the arrow buttons in the header
+- **Jump to today**: When viewing a different week, click "TODAY" to return
+- **Current week**: Week range is shown in the center of the header
+
+### Settings
+Click the three-dot menu icon to:
+- Switch between Light/Dark/System theme
+- Choose Monday or Sunday as week start
+
+## 🛠️ Tech Stack
+
+### Core Framework
+- **React 19.2.0** - Modern React with hooks and concurrent features
+- **TypeScript 5.9.3** - Type-safe development
+- **Vite 7.2.4** - Lightning-fast build tool and dev server
+
+### Styling
+- **Tailwind CSS v4.1.17** - Utility-first CSS framework
+- **System Fonts** - Native iOS/macOS fonts for authentic feel
+- **Stone Color Palette** - Calm, neutral colors
+
+### Data Layer
+- **Dexie.js 4.0.11** - Modern IndexedDB wrapper
+- **dexie-react-hooks 1.1.7** - Reactive database queries
+- **Local-First Architecture** - All data stays in browser
+
+### UI Components
+- **Radix UI** - Accessible, unstyled components for dialogs and dropdowns
+- **Lucide React** - Crisp, consistent icons
+- **Custom Animations** - CSS transitions for smooth interactions
+
+### Key Dependencies
+```json
+{
+  "react": "^19.2.0",
+  "typescript": "^5.9.3",
+  "vite": "^7.2.4",
+  "tailwindcss": "^4.1.17",
+  "dexie": "^4.0.11",
+  "dexie-react-hooks": "^1.1.7"
+}
+```
+
+## 📁 Project Structure
+
+```
+dayfold/
+├── src/
+│   ├── components/          # React components
+│   │   ├── AppShell.tsx     # Main layout wrapper
+│   │   ├── MainNav.tsx      # Week navigation header
+│   │   ├── WeekView.tsx     # Week accordion view
+│   │   ├── TaskList.tsx     # Task management
+│   │   ├── SettingsModal.tsx # User preferences
+│   │   └── ThemeToggle.tsx  # Theme management
+│   ├── lib/
+│   │   └── db.ts            # Database layer (Dexie)
+│   ├── types/               # TypeScript definitions
+│   │   ├── product.ts
+│   │   └── section.ts
+│   ├── App.tsx              # Main application
+│   ├── main.tsx             # Entry point
+│   └── index.css            # Global styles
+├── public/                  # Static assets
+├── package.json
+├── tsconfig.json
+├── vite.config.ts
+└── README.md
+```
+
+## 💾 Data Storage
+
+### IndexedDB Schema
+
+**Tasks Table**
+- `id` - Auto-increment primary key
+- `dateKey` - Date string (YYYY-MM-DD)
+- `text` - Task description
+- `completed` - Boolean completion status
+- `order` - Position in list (0-based)
+- `createdAt` - Unix timestamp
+- `updatedAt` - Unix timestamp
+- `carriedFrom` - Original date if imported (optional)
+
+**Preferences Table**
+- `id` - Auto-increment primary key
+- `theme` - 'light' | 'dark' | 'system'
+- `weekStartsOn` - 'monday' | 'sunday'
+
+### Data Persistence
+- All data is stored locally in your browser's IndexedDB
+- No cloud sync, no external servers
+- Clear browser data to reset everything
+- Data survives page refreshes and browser restarts
+
+## 🎨 Design Decisions
+
+### Typography
+- System font stack for native feel: `system-ui, -apple-system, BlinkMacSystemFont`
+- Day labels: Bold, uppercase, 2-2.5rem size
+- Task text: 14px regular for readability
+
+### Colors
+- **Stone palette** - Neutral, calm colors from Tailwind
+- **Orange accents** - #f97316 (orange-500) for interactive elements
+- **Opacity levels** - 100% today, 82% future, 50% past
+
+### Animations
+- **500ms duration** - Consistent timing for all transitions
+- **Cubic-bezier easing** - Smooth, natural motion
+- **Strikethrough animation** - Scales from left to right on complete
+- **Input border** - Orange line grows from left when typing
+
+### Layout
+- **Max-width: 512px** - Optimal reading width
+- **Centered content** - Focus on tasks, not chrome
+- **Accordion pattern** - One day expanded at a time
+- **Minimal header** - 16px height, quiet text
+
+## 🔧 Development
+
+### Available Scripts
+
+```bash
+# Start development server
+npm run dev
+
+# Build for production
+npm run build
+
+# Preview production build
+npm run preview
+
+# Lint code
+npm run lint
+```
+
+### Code Organization
+
+- **Component Structure** - Each component is self-contained with props interface
+- **Database Layer** - All DB operations in `src/lib/db.ts`
+- **Type Safety** - Full TypeScript coverage with strict mode
+- **Code Comments** - Comprehensive JSDoc-style comments
+
+### Key Files to Know
+
+- `src/App.tsx` - Main application logic and state management
+- `src/lib/db.ts` - Database schema and CRUD operations
+- `src/components/TaskList.tsx` - Task management interface
+- `src/components/WeekView.tsx` - Week accordion view
+- `src/index.css` - Tailwind configuration and global styles
+
+## 🚢 Deployment
+
+DayFold is a static web app and can be deployed anywhere:
+
+### Recommended Hosts
+- **Vercel** - `vercel --prod`
+- **Netlify** - Drag & drop `dist/` folder
+- **GitHub Pages** - Push `dist/` to `gh-pages` branch
+- **Cloudflare Pages** - Connect repository
+
+### Build Command
+```bash
+npm run build
+```
+
+### Output Directory
+```
+dist/
+```
+
+## 🤝 Contributing
+
+This is a personal project, but suggestions are welcome! Feel free to:
+- Open issues for bugs or feature requests
+- Fork and experiment with your own modifications
+- Share design feedback
+
+## 📝 License
+
+[Your chosen license - e.g., MIT, Apache 2.0, or "All Rights Reserved"]
+
+## 🙏 Acknowledgments
+
+- Design inspiration: iOS Reminders app, Things 3
+- Icons: Lucide React
+- Color palette: Tailwind CSS Stone
+- Database: Dexie.js team
+
+---
+
+**Built with care for people who want to stay organized without surveillance.**
+
+*Last updated: January 2026*
