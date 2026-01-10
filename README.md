@@ -1,17 +1,18 @@
 # DayFold
 
-A calm, minimal weekly task manager with iOS-inspired aesthetics. Built as a local-first web app — all your data stays in your browser, no accounts, no servers, no tracking.
+Dayfold is a calm, minimal weekly task manager with iOS-inspired aesthetics. Its built as a local-first web app — all your data stays in your browser, no accounts, no servers, no tracking.
 
-![DayFold Screenshot](https://via.placeholder.com/800x400?text=DayFold+Screenshot)
+![DayFold Dark Mode](./public/screenshots/Screenshot%202026-01-10%20164944.png)
+![DayFold Light Mode](./public/screenshots/Screenshot%20light%20mode.png)
 
-## ✨ Features
+## Features
 
 ### Core Functionality
-- **📅 Week View** - Focus on one week at a time with a clean accordion interface
-- **✅ Task Management** - Add, edit, complete, and delete tasks with inline editing
-- **🔄 Task Import** - Manually import incomplete tasks from yesterday
-- **🎨 Dark Mode** - System-aware theme switching (light/dark/system)
-- **⚙️ Customization** - Choose Monday or Sunday as your week start
+- **Week View** - Focus on one week at a time with a clean accordion interface
+- **Task Management** - Add, edit, complete, and delete tasks with inline editing
+- **Task Import** - Manually import incomplete tasks from yesterday
+- **Dark Mode** - System-aware theme switching (light/dark/system)
+- **Customization** - Choose Monday or Sunday as your week start
 
 ### Design Philosophy
 - **Calm Aesthetics** - iOS-inspired design with system fonts and subtle animations
@@ -19,7 +20,7 @@ A calm, minimal weekly task manager with iOS-inspired aesthetics. Built as a loc
 - **Privacy-First** - No tracking, no analytics, no external dependencies
 - **Minimal Chrome** - Header stays out of the way so tasks stay the hero
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 - Node.js 18+ (or any modern Node version)
@@ -54,7 +55,7 @@ npm run build
 
 The optimized build will be in the `dist/` folder, ready to deploy to any static hosting service.
 
-## 📖 Usage Guide
+## Usage Guide
 
 ### Managing Tasks
 - **Add a task**: Type in the input field and press Enter or click the plus icon
@@ -81,7 +82,7 @@ Click the three-dot menu icon to:
 - Switch between Light/Dark/System theme
 - Choose Monday or Sunday as week start
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 ### Core Framework
 - **React 19.2.0** - Modern React with hooks and concurrent features
@@ -115,7 +116,7 @@ Click the three-dot menu icon to:
 }
 ```
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 dayfold/
@@ -130,8 +131,7 @@ dayfold/
 │   ├── lib/
 │   │   └── db.ts            # Database layer (Dexie)
 │   ├── types/               # TypeScript definitions
-│   │   ├── product.ts
-│   │   └── section.ts
+│   │   └── index.ts         # Type definitions
 │   ├── App.tsx              # Main application
 │   ├── main.tsx             # Entry point
 │   └── index.css            # Global styles
@@ -142,7 +142,7 @@ dayfold/
 └── README.md
 ```
 
-## 💾 Data Storage
+## Data Storage
 
 ### IndexedDB Schema
 
@@ -167,7 +167,7 @@ dayfold/
 - Clear browser data to reset everything
 - Data survives page refreshes and browser restarts
 
-## 🎨 Design Decisions
+## Design Decisions
 
 ### Typography
 - System font stack for native feel: `system-ui, -apple-system, BlinkMacSystemFont`
@@ -191,7 +191,7 @@ dayfold/
 - **Accordion pattern** - One day expanded at a time
 - **Minimal header** - 16px height, quiet text
 
-## 🔧 Development
+## Development
 
 ### Available Scripts
 
@@ -224,7 +224,7 @@ npm run lint
 - `src/components/WeekView.tsx` - Week accordion view
 - `src/index.css` - Tailwind configuration and global styles
 
-## 🚢 Deployment
+## Deployment
 
 DayFold is a static web app and can be deployed anywhere:
 
@@ -244,18 +244,18 @@ npm run build
 dist/
 ```
 
-## 🤝 Contributing
+## Contributing
 
 This is a personal project, but suggestions are welcome! Feel free to:
 - Open issues for bugs or feature requests
 - Fork and experiment with your own modifications
 - Share design feedback
 
-## 📝 License
+## License
 
 [Your chosen license - e.g., MIT, Apache 2.0, or "All Rights Reserved"]
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
 - Design inspiration: iOS Reminders app, Things 3
 - Icons: Lucide React

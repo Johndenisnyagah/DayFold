@@ -105,7 +105,7 @@ function DayItem({
         onClick={onExpand}
         className="flex items-center justify-between w-full text-left group active:opacity-60 transition-all duration-150"
       >
-        <div className="flex-1 py-5">
+        <div className="flex-1 py-8">
           {/* Day Label - Large ALL CAPS */}
           <h2
             className={`
