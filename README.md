@@ -253,7 +253,9 @@ This is a personal project, but suggestions are welcome! Feel free to:
 
 ## License
 
-[Your chosen license - e.g., MIT, Apache 2.0, or "All Rights Reserved"]
+MIT License - See [LICENSE](LICENSE) file for details.
+
+Copyright (c) 2026 John Denis Nyagah
 
 ## Acknowledgments
 
