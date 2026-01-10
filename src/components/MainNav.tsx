@@ -28,10 +28,10 @@ export function MainNav({
         {/* Previous Week */}
         <button
           onClick={onPrevWeek}
-          className="p-1.5 -ml-1.5 text-stone-400 dark:text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 active:opacity-50 transition-all duration-150"
+          className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-stone-400 dark:text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 active:opacity-50 transition-all duration-150"
           aria-label="Previous week"
         >
-          <ChevronLeft className="w-4 h-4" strokeWidth={2} />
+          <ChevronLeft className="w-5 h-5" strokeWidth={2} />
         </button>
 
         {/* Center: Week Range */}
@@ -53,31 +53,31 @@ export function MainNav({
         <div className="flex items-center gap-0.5">
           <button
             onClick={onNextWeek}
-            className="p-1.5 text-stone-400 dark:text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 active:opacity-50 transition-all duration-150"
+            className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-stone-400 dark:text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 active:opacity-50 transition-all duration-150"
             aria-label="Next week"
           >
-            <ChevronRight className="w-4 h-4" strokeWidth={2} />
+            <ChevronRight className="w-5 h-5" strokeWidth={2} />
           </button>
           
           {/* Theme Toggle */}
           <button
             onClick={() => onThemeChange(isDark ? 'light' : 'dark')}
-            className="p-1.5 text-stone-400 dark:text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 active:opacity-50 transition-all duration-150"
+            className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-stone-400 dark:text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 active:opacity-50 transition-all duration-150"
             aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
           >
             {isDark ? (
-              <Sun className="w-4 h-4" strokeWidth={1.5} />
+              <Sun className="w-5 h-5" strokeWidth={2} />
             ) : (
-              <Moon className="w-4 h-4" strokeWidth={1.5} />
+              <Moon className="w-5 h-5" strokeWidth={2} />
             )}
           </button>
           
           <button
             onClick={onOpenSettings}
-            className="p-1.5 -mr-1.5 text-stone-400 dark:text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 active:opacity-50 transition-all duration-150"
+            className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-stone-400 dark:text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 active:opacity-50 transition-all duration-150"
             aria-label="Settings"
           >
-            <MoreHorizontal className="w-4 h-4" strokeWidth={1.5} />
+            <MoreHorizontal className="w-5 h-5" strokeWidth={2} />
           </button>
         </div>
       </div>

@@ -96,9 +96,9 @@ export function TaskList({
           onChange={(e) => setNewTaskText(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder="Add a task..."
-          className="w-full px-3 py-2 pr-10 text-sm bg-transparent text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none border-b border-transparent"
+          className="w-full px-3 py-2 pr-12 text-sm bg-transparent text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none border-b border-transparent"
         />
-        <span 
+        <span
           className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-orange-500 dark:bg-orange-400 origin-left transition-transform duration-500 ease-out"
           style={{
             transform: newTaskText ? 'scaleX(1)' : 'scaleX(0)'
@@ -106,15 +106,15 @@ export function TaskList({
         />
         <button
           onClick={handleAddTask}
-          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 -m-1 transition-colors duration-500 hover:opacity-70 active:opacity-50"
+          className="absolute right-1 top-1/2 -translate-y-1/2 p-2 min-w-[44px] min-h-[44px] flex items-center justify-center transition-opacity duration-300 hover:opacity-70 active:opacity-50 z-10"
           aria-label="Add task"
         >
-          <Plus 
-            className="w-4 h-4" 
+          <Plus
+            className={`w-5 h-5 transition-colors duration-300 ${newTaskText
+                ? 'text-orange-500 dark:text-orange-400'
+                : 'text-stone-400 dark:text-stone-500'
+              }`}
             strokeWidth={2}
-            style={{
-              color: newTaskText ? '#f97316' : '#a8a29e'
-            }}
           />
         </button>
       </div>
@@ -197,11 +197,10 @@ function TaskItem({ task, onToggle, onUpdate, onDelete }: TaskItemProps) {
       ) : (
         <button
           onClick={() => setIsEditing(true)}
-          className={`flex-1 text-left text-sm py-1 relative transition-colors duration-500 ${
-            task.completed
+          className={`flex-1 text-left text-sm py-1 relative transition-colors duration-500 ${task.completed
               ? 'text-stone-400 dark:text-stone-500'
               : 'text-stone-700 dark:text-stone-300'
-          }`}
+            }`}
         >
           <span className="relative inline-block">
             {task.text}
