@@ -7,6 +7,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { Analytics } from '@vercel/analytics/react'
 import { AppShell } from '@/components/AppShell'
 import { MainNav } from '@/components/MainNav'
 import { WeekView } from '@/components/WeekView'
@@ -276,6 +277,8 @@ function App() {
         preferences={preferences}
         onUpdatePreferences={handleUpdatePreferences}
       />
+      
+      <Analytics />
     </>
   )
 }
