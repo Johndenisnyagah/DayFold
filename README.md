@@ -2,6 +2,8 @@
 
 Dayfold is a calm, minimal weekly task manager with iOS-inspired aesthetics. Its built as a local-first web app — all your data stays in your browser, no accounts, no servers, no tracking.
 
+**🔗 Live Demo:** [https://day-fold.vercel.app](https://day-fold.vercel.app)
+
 ![DayFold Dark Mode](./public/screenshots/Screenshot%202026-01-10%20164944.png)
 ![DayFold Light Mode](./public/screenshots/Screenshot%20light%20mode.png)
 
