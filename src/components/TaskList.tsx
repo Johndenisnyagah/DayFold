@@ -111,8 +111,8 @@ export function TaskList({
         >
           <Plus
             className={`w-5 h-5 transition-colors duration-300 ${newTaskText
-                ? 'text-orange-500 dark:text-orange-400'
-                : 'text-stone-400 dark:text-stone-500'
+              ? 'text-orange-500 dark:text-orange-400'
+              : 'text-stone-400 dark:text-stone-500'
               }`}
             strokeWidth={2}
           />
@@ -198,8 +198,8 @@ function TaskItem({ task, onToggle, onUpdate, onDelete }: TaskItemProps) {
         <button
           onClick={() => setIsEditing(true)}
           className={`flex-1 text-left text-sm py-1 relative transition-colors duration-500 ${task.completed
-              ? 'text-stone-400 dark:text-stone-500'
-              : 'text-stone-700 dark:text-stone-300'
+            ? 'text-stone-400 dark:text-stone-500'
+            : 'text-stone-700 dark:text-stone-300'
             }`}
         >
           <span className="relative inline-block">
@@ -215,10 +215,11 @@ function TaskItem({ task, onToggle, onUpdate, onDelete }: TaskItemProps) {
         </button>
       )}
 
-      {/* Delete Button */}
+      {/* Delete Button - always visible */}
       <button
         onClick={onDelete}
-        className="shrink-0 p-1 opacity-0 group-hover:opacity-100 text-stone-400 dark:text-stone-500 hover:text-red-500 dark:hover:text-red-400 transition-all"
+        className="shrink-0 p-1 opacity-40 hover:opacity-100 text-stone-400 dark:text-stone-500 hover:text-red-500 dark:hover:text-red-400 transition-all"
+        aria-label="Delete task"
       >
         <X className="w-4 h-4" strokeWidth={2} />
       </button>
