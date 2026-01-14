@@ -6,12 +6,19 @@ interface ActivityCalendarProps {
     currentDate?: Date
 }
 
+/**
+ * ActivityCalendar Component
+ * 
+ * Displays a Github-style monthly contribution grid representing 
+ * task completion status for each day of the month.
+ * Days are color-coded: Dark/Zinc (Incomplete), Deep Orange (Completed).
+ */
 export function ActivityCalendar({ currentDate = new Date() }: ActivityCalendarProps) {
     const month = currentDate.getMonth()
     const year = currentDate.getFullYear()
     const monthName = currentDate.toLocaleString('default', { month: 'long' })
 
-    // Calculate days in month
+    // 1. DATA PREPARATION: Calculate and group days into the appropriate number of weeks.
     const daysInMonth = useMemo(() => {
         const lastDay = new Date(year, month + 1, 0).getDate()
         const days = []
@@ -21,14 +28,13 @@ export function ActivityCalendar({ currentDate = new Date() }: ActivityCalendarP
         return days
     }, [year, month])
 
-    // Group days into weeks
     const weeks = useMemo(() => {
         const result: Date[][] = []
         let currentWeek: Date[] = []
 
         daysInMonth.forEach((date: Date) => {
             currentWeek.push(date)
-            // If Saturday (6) or last day of month, push week and start new one
+            // Break lines on Saturdays to align with standard calendar view
             if (date.getDay() === 6 || date.getDate() === daysInMonth[daysInMonth.length - 1].getDate()) {
                 result.push(currentWeek)
                 currentWeek = []
@@ -37,7 +43,11 @@ export function ActivityCalendar({ currentDate = new Date() }: ActivityCalendarP
         return result
     }, [daysInMonth])
 
-    // Fetch task data for the month
+    /**
+     * 2. REACTIVE DATA FETCHING:
+     * Calculates the "completion state" for every day in the month.
+     * All tasks must be completed for a day to be marked 'Completed' (Deep Orange).
+     */
     const monthActivity = useLiveQuery(async () => {
         const startKey = formatDateKey(new Date(year, month, 1))
         const endKey = formatDateKey(new Date(year, month + 1, 0))
@@ -79,6 +89,9 @@ export function ActivityCalendar({ currentDate = new Date() }: ActivityCalendarP
                             const dayActivity = monthActivity?.[dateKey] || { completed: false, hasTasks: false }
                             const isToday = dateKey === formatDateKey(new Date())
 
+                            // 3. SEAMLESS CONNECTORS:
+                            // Logic to determine if adjacent boxes should have rounded or square corners
+                            // to create a "connected" visual block for continuous status.
                             const prevDay = week[dayIndex - 1]
                             const nextDay = week[dayIndex + 1]
 
@@ -113,7 +126,7 @@ export function ActivityCalendar({ currentDate = new Date() }: ActivityCalendarP
                                     className={`
                                         aspect-square flex flex-col items-center justify-between py-1.5 px-0.5 transition-all duration-300
                                         ${bgColor} ${textColor}
-                                        ${status === 'none' ? '' : ''}
+                                        /* Edge rounding logic for "pill-like" connected blocks */
                                         ${status !== 'none' && !joinLeft && !joinRight ? 'rounded-lg' : ''}
                                         ${!joinLeft && joinRight ? 'rounded-l-lg' : ''}
                                         ${joinLeft && !joinRight ? 'rounded-r-lg' : ''}
@@ -124,11 +137,12 @@ export function ActivityCalendar({ currentDate = new Date() }: ActivityCalendarP
                                     `}
                                 >
                                     <span className="text-xs font-medium">{date.getDate()}</span>
+                                    {/* Indicator dot showing task existence vs completion */}
                                     <div className={`w-1 h-1 rounded-full ${dotColor}`} aria-hidden="true" />
                                 </div>
                             )
                         })}
-                        {/* Fill empty space for short weeks */}
+                        {/* Fill empty space for short weeks to maintain grid alignment */}
                         {week.length < 7 && Array.from({ length: 7 - week.length }).map((_, i) => (
                             <div key={`empty-${i}`} style={{ width: `${100 / 7}%` }} className="aspect-square" />
                         ))}

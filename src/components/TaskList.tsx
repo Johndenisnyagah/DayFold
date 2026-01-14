@@ -24,6 +24,12 @@ interface TaskListProps {
   onCarryOverTasks?: () => void              // Import yesterday's tasks
 }
 
+/**
+ * TaskList Component
+ * 
+ * Orchestrates the list of task items for a single day. 
+ * Manages the "Add Task" input and the "Carry Over" banner.
+ */
 export function TaskList({
   tasks,
   onAddTask,
@@ -36,6 +42,9 @@ export function TaskList({
 }: TaskListProps) {
   const [newTaskText, setNewTaskText] = useState('')
 
+  /**
+   * Dispatches the add task action and resets local input state.
+   */
   const handleAddTask = () => {
     if (newTaskText.trim()) {
       onAddTask(newTaskText.trim())
@@ -51,7 +60,7 @@ export function TaskList({
 
   return (
     <div className="space-y-2">
-      {/* Carry Over Banner - Only show for today if there are incomplete tasks from yesterday */}
+      {/* CARRY OVER BANNER: Only shown if yesterday has incomplete tasks and we haven't imported yet. */}
       {isToday && yesterdayIncompleteCount > 0 && onCarryOverTasks && (
         <div className="flex items-center justify-between py-2">
           <p className="text-xs text-stone-500 dark:text-stone-400">
@@ -67,7 +76,7 @@ export function TaskList({
         </div>
       )}
 
-      {/* Task List */}
+      {/* TASK LIST: Renders individual task items or a empty state message. */}
       {tasks.length > 0 ? (
         <ul className="space-y-1">
           {tasks.map((task) => (
@@ -88,7 +97,7 @@ export function TaskList({
         </div>
       )}
 
-      {/* Add Task Input */}
+      {/* ADD TASK INPUT: Features an organic expanding border-bottom on focus. */}
       <div className="pt-2 relative">
         <input
           type="text"
@@ -98,6 +107,7 @@ export function TaskList({
           placeholder="Add a task..."
           className="w-full px-3 py-2 pr-12 text-sm bg-transparent text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none border-b border-transparent"
         />
+        {/* Animated underline indicator */}
         <span
           className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-orange-500 dark:bg-orange-400 origin-left transition-transform duration-500 ease-out"
           style={{
@@ -129,11 +139,18 @@ interface TaskItemProps {
   onDelete: () => void
 }
 
+/**
+ * TaskItem Component
+ * 
+ * Individual task row with support for completion toggling, 
+ * inline editing, and deletion. Uses optimistic local state for editing.
+ */
 function TaskItem({ task, onToggle, onUpdate, onDelete }: TaskItemProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [editText, setEditText] = useState(task.text)
   const inputRef = useRef<HTMLInputElement>(null)
 
+  // Focus and select text automatically when entering edit mode
   useEffect(() => {
     if (isEditing && inputRef.current) {
       inputRef.current.focus()
@@ -141,6 +158,9 @@ function TaskItem({ task, onToggle, onUpdate, onDelete }: TaskItemProps) {
     }
   }, [isEditing])
 
+  /**
+   * Validates and persists text updates.
+   */
   const handleSave = () => {
     if (editText.trim() && editText !== task.text) {
       onUpdate(editText.trim())
@@ -161,7 +181,7 @@ function TaskItem({ task, onToggle, onUpdate, onDelete }: TaskItemProps) {
 
   return (
     <li className="flex items-center gap-2 group">
-      {/* Custom Checkbox */}
+      {/* SEMANTIC CHECKBOX: Custom rendered for brand alignment. */}
       <button
         onClick={onToggle}
         className="shrink-0 w-[18px] h-[18px] flex items-center justify-center transition-all duration-500"

@@ -15,6 +15,12 @@ interface WeekViewProps {
   onCarryOverTasks?: () => void
 }
 
+/**
+ * WeekView Component
+ * 
+ * A vertical accordion layout representing the 7 days of the currently viewed week.
+ * Orchestrates animations and layout for individual day items.
+ */
 export function WeekView({
   days,
   expandedDateKey,
@@ -63,6 +69,12 @@ interface DayItemProps {
   onCarryOverTasks?: () => void
 }
 
+/**
+ * DayItem Component
+ * 
+ * Individual row in the week view. Features an iOS-style accordion 
+ * that expands to reveal a TaskList with smooth height transitions.
+ */
 function DayItem({
   day,
   isExpanded,
@@ -78,22 +90,30 @@ function DayItem({
   const contentRef = useRef<HTMLDivElement>(null)
   const [contentHeight, setContentHeight] = useState(0)
 
-  // Measure content height for smooth animations
+  /**
+   * ACCORDION ANIMATION:
+   * Dynamically measures the scrollHeight of the task list to provide a
+   * concrete height value for CSS transitions, enabling smooth slide animations.
+   */
   useEffect(() => {
     if (contentRef.current) {
       setContentHeight(contentRef.current.scrollHeight)
     }
   }, [tasks.length, isExpanded])
 
-  // Opacity based on day status
+  /**
+   * OPTIMAL OPACITY:
+   * Today is always 100%. Future days are 82%. Past days are 50%.
+   * This creates a natural visual hierarchy of priority.
+   */
   const dayOpacity = (() => {
     if (isExpanded) return 'opacity-100'
     if (day.isToday) return 'opacity-100'
     if (day.isPast) return 'opacity-50 dark:opacity-40'
-    return 'opacity-[0.82]' // Future days
+    return 'opacity-[0.82]'
   })()
 
-  // Text color based on today
+  // High-contrast coloring for today's label
   const dayColor = day.isToday
     ? 'text-stone-950 dark:text-stone-50'
     : 'text-stone-900 dark:text-stone-100'

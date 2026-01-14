@@ -54,16 +54,23 @@ function App() {
 
   const { setTheme, isDark } = useTheme()
 
-  // Current week being displayed
+  // Tracks the start date (usually Monday or Sunday) of the week currently in view
   const [currentWeekStart, setCurrentWeekStart] = useState<Date>(() => getInitialWeekStart('monday'))
+
+  // Controls which day accordion is open; null means all are collapsed
   const [expandedDateKey, setExpandedDateKey] = useState<string | null>(getTodayDateKey())
+
+  // Settings modal visibility state
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+
+  // Persistent user preferences synced with IndexedDB
   const [preferences, setPreferences] = useState<UserPreferences>({
     theme: 'system',
     weekStartsOn: 'monday'
   })
 
-  // Adjust week start during rendering if preference changes (React pattern)
+  // Synchronization: When the 'weekStartsOn' preference changes, re-calculate the 
+  // current week's start date immediately during rendering to avoid layout shifts.
   const [prevWeekStartsOn, setPrevWeekStartsOn] = useState(preferences.weekStartsOn)
   if (preferences.weekStartsOn !== prevWeekStartsOn) {
     setPrevWeekStartsOn(preferences.weekStartsOn)
@@ -89,11 +96,13 @@ function App() {
   // DATA LOADING & PROCESSING
   // ========================================================================
 
-  // Generate array of 7 dates for the current week
+  // Derived array of 7 Date objects representing the currently viewed week
   const weekDates = useMemo(() => getWeekDates(currentWeekStart), [currentWeekStart])
 
-  // Reactively load all tasks for the current week from IndexedDB
-  // useLiveQuery auto-updates when database changes
+  /**
+   * Reactive query that fetches all tasks for the current week range.
+   * Documentation: useLiveQuery automatically re-runs when IndexedDB 'tasks' changes.
+   */
   const allTasks = useLiveQuery(async () => {
     const startKey = formatDateKey(weekDates[0])
     const endKey = formatDateKey(weekDates[6])
@@ -103,7 +112,9 @@ function App() {
       .toArray()
   }, [weekDates])
 
-  // Group tasks by date for easier lookup
+  /**
+   * Transforms the flat task array into a grouped map for efficient rendering.
+   */
   const tasksByDate = useMemo(() => {
     const grouped: Record<string, Task[]> = {}
     if (allTasks) {
@@ -113,7 +124,7 @@ function App() {
         }
         grouped[task.dateKey].push(task)
       }
-      // Sort tasks by order only - no reordering by completion status
+      // Sort tasks by internal order property
       for (const dateKey in grouped) {
         grouped[dateKey].sort((a, b) => a.order - b.order)
       }
@@ -121,7 +132,9 @@ function App() {
     return grouped
   }, [allTasks])
 
-  // Generate day data for each day of the week
+  /**
+   * Prepares high-level metadata and labels for each day in the week view.
+   */
   const days: DayData[] = useMemo(() => {
     const today = getTodayDateKey()
     return weekDates.map((date) => {
@@ -134,6 +147,7 @@ function App() {
         dayLabel: dayNames[date.getDay()],
         dateLabel: `${monthNames[date.getMonth()]} ${date.getDate()}`,
         isToday: dateKey === today,
+        // Mark past days for reduced opacity styling
         isPast: date < new Date(new Date().setHours(0, 0, 0, 0)),
         taskCount: tasksByDate[dateKey]?.length || 0,
         date
@@ -145,12 +159,14 @@ function App() {
   // UI STATE & NAVIGATION
   // ========================================================================
 
-  // Toggle day expansion (clicking same day collapses it)
+  /**
+   * Handles opening/closing of day accordions in the main week view.
+   */
   const handleDayToggle = useCallback((dateKey: string) => {
     setExpandedDateKey(prev => prev === dateKey ? null : dateKey)
   }, [])
 
-  // Format week range for header display
+  // Formats the current week range for header display (e.g., "Jan 12 – Jan 18")
   const weekRange = useMemo(() => {
     const start = weekDates[0]
     const end = weekDates[6]
@@ -162,7 +178,7 @@ function App() {
     return `${startStr} – ${endStr}`
   }, [weekDates])
 
-  // Check if viewing current week (for "Today" button visibility)
+  // Helper flag to show/hide the "TODAY" jump button in the navigation bar
   const isCurrentWeek = useMemo(() => {
     const today = getTodayDateKey()
     return days.some(day => day.dateKey === today)
@@ -185,6 +201,9 @@ function App() {
     setCurrentWeekStart(newStart)
   }, [currentWeekStart])
 
+  /**
+   * Resets the view to the current calendar week.
+   */
   const handleJumpToday = useCallback(() => {
     const today = new Date()
     const dayOfWeek = today.getDay()
@@ -218,7 +237,9 @@ function App() {
     await deleteTask(id)
   }, [])
 
-  // Settings handlers
+  /**
+   * Saves updated settings to the local database and refreshes application state.
+   */
   const handleUpdatePreferences = useCallback(async (updates: Partial<UserPreferences>) => {
     await updatePreferences(updates)
     const prefs = await getPreferences()
@@ -232,12 +253,14 @@ function App() {
     handleUpdatePreferences({ theme: newTheme })
   }, [setTheme, handleUpdatePreferences])
 
-  // Get yesterday's incomplete count
+  // Reactive query of how many incomplete tasks from yesterday are available to be imported
   const yesterdayIncompleteCount = useLiveQuery(async () => {
     return await getYesterdayIncompleteCount()
   }, [])
 
-  // Handle carry over tasks
+  /**
+   * Imports incomplete tasks from the previous day into today's list.
+   */
   const handleCarryOverTasks = useCallback(async () => {
     await carryOverIncompleteTasks()
   }, [])

@@ -11,6 +11,15 @@ interface MainNavProps {
   isDark: boolean
 }
 
+/**
+ * MainNav Component
+ * 
+ * The primary navigation header for the application.
+ * - Displays the current week range.
+ * - Provides navigation between weeks (Prev/Next).
+ * - Includes a "Today" jump button (only when looking at a different week).
+ * - Houses quick-access controls for theme toggling and settings.
+ */
 export function MainNav({
   weekRange,
   isCurrentWeek,
@@ -24,7 +33,7 @@ export function MainNav({
   return (
     <header className="py-4 bg-stone-50/90 dark:bg-stone-950/90">
       <div className="flex items-center justify-between">
-        {/* Previous Week */}
+        {/* PREVIOUS WEEK NAVIGATION */}
         <button
           onClick={onPrevWeek}
           className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-stone-400 dark:text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 active:opacity-50 transition-all duration-150"
@@ -33,7 +42,7 @@ export function MainNav({
           <ChevronLeft className="w-5 h-5" strokeWidth={2} />
         </button>
 
-        {/* Center: Week Range */}
+        {/* CENTER COLUMN: Date Range & "Today" Shortcut */}
         <div className="flex flex-col items-center gap-0.5">
           <h1 className="text-sm font-medium text-stone-600 dark:text-stone-300">
             {weekRange}
@@ -48,8 +57,9 @@ export function MainNav({
           )}
         </div>
 
-        {/* Next Week / Theme Toggle / Settings */}
+        {/* ACTION CONTROLS */}
         <div className="flex items-center gap-0.5">
+          {/* Next Week Navigation */}
           <button
             onClick={onNextWeek}
             className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-stone-400 dark:text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 active:opacity-50 transition-all duration-150"
@@ -58,7 +68,7 @@ export function MainNav({
             <ChevronRight className="w-5 h-5" strokeWidth={2} />
           </button>
 
-          {/* Theme Toggle */}
+          {/* Quick-toggle Theme */}
           <button
             onClick={() => onThemeChange(isDark ? 'light' : 'dark')}
             className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-stone-400 dark:text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 active:opacity-50 transition-all duration-150"
@@ -71,6 +81,7 @@ export function MainNav({
             )}
           </button>
 
+          {/* Open Settings Modal */}
           <button
             onClick={onOpenSettings}
             className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-stone-400 dark:text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 active:opacity-50 transition-all duration-150"

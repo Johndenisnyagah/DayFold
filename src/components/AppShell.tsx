@@ -4,6 +4,12 @@ interface AppShellProps {
   children: ReactNode
 }
 
+/**
+ * AppShell Component
+ * 
+ * The main layout wrapper for the application.
+ * Defines the global background, typography, and maximum content width.
+ */
 export function AppShell({ children }: AppShellProps) {
   return (
     <div

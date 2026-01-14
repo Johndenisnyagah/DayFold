@@ -6,8 +6,16 @@ interface WeeklyCompletionProps {
     weekStartsOn?: 'monday' | 'sunday'
 }
 
+/**
+ * WeeklyCompletion Component
+ * 
+ * Displays a cinematic, ultra-slow line chart visualizing task completion 
+ * vs total tasks over the current week. Optimized for brand aesthetics
+ * and meditative user experience.
+ */
 export function WeeklyCompletion({ weekStartsOn = 'monday' }: WeeklyCompletionProps) {
-    // 1. Calculate the current week based on preference
+    // 1. CALENDAR LOGIC
+    // Calculates the 7 Date objects for the current week based on the start-of-week preference.
     const weekDates = useMemo(() => {
         const now = new Date()
         const day = now.getDay() // 0 is Sunday, 1 is Monday
@@ -33,7 +41,8 @@ export function WeeklyCompletion({ weekStartsOn = 'monday' }: WeeklyCompletionPr
     const startKey = useMemo(() => formatDateKey(weekDates[0]), [weekDates])
     const endKey = useMemo(() => formatDateKey(weekDates[6]), [weekDates])
 
-    // 2. Fetch tasks for the week
+    // 2. DATA ORCHESTRATION
+    // Aggregates task stats (total vs completed) for the current week range.
     const weekData = useLiveQuery(async () => {
         const tasks = await db.tasks
             .where('dateKey')
@@ -60,21 +69,26 @@ export function WeeklyCompletion({ weekStartsOn = 'monday' }: WeeklyCompletionPr
 
     const todayKey = formatDateKey(new Date())
 
-    // 3. Chart Computation Logic
+    // 3. CHART GEOMETRY
     const dayLabels = useMemo(() => weekStartsOn === 'monday'
         ? ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
         : ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'], [weekStartsOn])
 
+    // Scale Y-axis based on the maximum number of tasks (min scale of 5 for aesthetics)
     const maxTasks = useMemo(() => {
         if (!weekData) return 5
         const totals = Object.values(weekData).map(d => d.total)
-        return Math.max(...totals, 5) // Minimum scale of 5
+        return Math.max(...totals, 5)
     }, [weekData])
 
+    /**
+     * Map data to SVG coordinate space.
+     * Includes "phantom" points at the beginning and end to allow the lines to 
+     * bleed off the edges gracefully.
+     */
     const points = useMemo(() => {
         if (!weekData) return []
 
-        // Base points for the 7 days
         const basePoints = weekDates.map((date, i) => {
             const key = formatDateKey(date)
             const data = weekData[key] || { total: 0, completed: 0 }
@@ -87,7 +101,7 @@ export function WeeklyCompletion({ weekStartsOn = 'monday' }: WeeklyCompletionPr
             }
         })
 
-        // Add phantom points for bleed-out effect at ends
+        // Extrapolate phantom points for the fade-out effect
         const first = basePoints[0]
         const last = basePoints[6]
         const second = basePoints[1]
@@ -97,7 +111,7 @@ export function WeeklyCompletion({ weekStartsOn = 'monday' }: WeeklyCompletionPr
             ...first,
             x: -20,
             yTotal: first.yTotal + (first.yTotal - second.yTotal) * 0.5,
-            yCompleted: first.yCompleted + (first.yCompleted - secondLast.yCompleted) * 0.1 // Just slight variation
+            yCompleted: first.yCompleted + (first.yCompleted - secondLast.yCompleted) * 0.1
         }
 
         const phantomEnd = {
@@ -110,7 +124,10 @@ export function WeeklyCompletion({ weekStartsOn = 'monday' }: WeeklyCompletionPr
         return [phantomStart, ...basePoints, phantomEnd]
     }, [weekData, weekDates, maxTasks, todayKey, dayLabels])
 
-    // Helper for smooth Cubic Bezier path
+    /**
+     * Generates an SVG path string from points using Cubic Bezier interpolation.
+     * Calculated using a tension factor (t) to ensure organic, sweeping curves.
+     */
     const getSmoothPath = (pts: { x: number; y: number }[]) => {
         if (pts.length < 2) return ''
         let d = `M ${pts[0].x},${pts[0].y}`
@@ -120,8 +137,7 @@ export function WeeklyCompletion({ weekStartsOn = 'monday' }: WeeklyCompletionPr
             const p2 = pts[i + 1]
             const p3 = pts[Math.min(i + 2, pts.length - 1)]
 
-            // Tension/smoothing factor
-            const t = 0.15
+            const t = 0.15 // Smoothing tension
             const cp1x = p1.x + (p2.x - p0.x) * t
             const cp1y = p1.y + (p2.y - p0.y) * t
             const cp2x = p2.x - (p3.x - p1.x) * t
@@ -135,7 +151,7 @@ export function WeeklyCompletion({ weekStartsOn = 'monday' }: WeeklyCompletionPr
     const totalPath = useMemo(() => getSmoothPath(points.map(p => ({ x: p.x, y: p.yTotal }))), [points])
     const completedPath = useMemo(() => getSmoothPath(points.map(p => ({ x: p.x, y: p.yCompleted }))), [points])
 
-    // Only render the 7 core points for labels/dots
+    // The 7 visible points used for grid lines and day labels
     const corePoints = points.slice(1, 8)
 
     return (
@@ -146,6 +162,7 @@ export function WeeklyCompletion({ weekStartsOn = 'monday' }: WeeklyCompletionPr
             from { stroke-dashoffset: 1000; }
             to { stroke-dashoffset: 0; }
           }
+          /* Ultra-premium 30s draw animation for a meditative reveal */
           .animate-draw {
             stroke-dasharray: 1000;
             stroke-dashoffset: 1000;
@@ -154,9 +171,7 @@ export function WeeklyCompletion({ weekStartsOn = 'monday' }: WeeklyCompletionPr
         `}
             </style>
             <div className="relative w-full max-w-md aspect-[16/10] px-4">
-                {/* SVG Chart */}
                 <svg viewBox="-5 0 110 65" className="w-full h-full overflow-visible">
-                    {/* Gradients & Masks */}
                     <defs>
                         <linearGradient id="gradTotal" x1="0%" y1="0%" x2="100%" y2="0%">
                             <stop offset="0%" stopColor="#d6d3d1" />
@@ -166,12 +181,13 @@ export function WeeklyCompletion({ weekStartsOn = 'monday' }: WeeklyCompletionPr
                             <stop offset="0%" stopColor="#FF4F00" />
                             <stop offset="100%" stopColor="#FF7A00" />
                         </linearGradient>
+                        {/* Glow filter for the 'Completed' line */}
                         <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
                             <feGaussianBlur stdDeviation="0.3" result="blur" />
                             <feComposite in="SourceGraphic" in2="blur" operator="over" />
                         </filter>
 
-                        {/* Mask for fading edges */}
+                        {/* Edge masking to allow lines to fade smoothly into the bleed-off area */}
                         <linearGradient id="fadeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
                             <stop offset="0%" stopColor="black" />
                             <stop offset="15%" stopColor="white" />
@@ -183,7 +199,7 @@ export function WeeklyCompletion({ weekStartsOn = 'monday' }: WeeklyCompletionPr
                         </mask>
                     </defs>
 
-                    {/* Grid Lines */}
+                    {/* Vertical Grid Indicators */}
                     {corePoints.map((p, i) => (
                         <line
                             key={i}
@@ -193,7 +209,7 @@ export function WeeklyCompletion({ weekStartsOn = 'monday' }: WeeklyCompletionPr
                         />
                     ))}
 
-                    {/* Total Tasks Line (Stone) */}
+                    {/* Background: 'Total' Tasks Trend */}
                     <path
                         d={totalPath}
                         fill="none"
@@ -205,7 +221,7 @@ export function WeeklyCompletion({ weekStartsOn = 'monday' }: WeeklyCompletionPr
                         style={{ animationDelay: '0.4s' }}
                     />
 
-                    {/* Completed Tasks Line (Orange) */}
+                    {/* Foreground: 'Completed' Tasks Trend (Cinematic Glow) */}
                     <path
                         d={completedPath}
                         fill="none"
@@ -218,7 +234,7 @@ export function WeeklyCompletion({ weekStartsOn = 'monday' }: WeeklyCompletionPr
                         style={{ animationDelay: '0.8s' }}
                     />
 
-                    {/* Today Highlight & Labels */}
+                    {/* Interactive Highlights & Day Labels */}
                     {corePoints.map((p, i) => {
                         const isHighlighted = p.isToday
                         return (
@@ -248,7 +264,7 @@ export function WeeklyCompletion({ weekStartsOn = 'monday' }: WeeklyCompletionPr
                 </svg>
             </div>
 
-            {/* Summary Legend */}
+            {/* Legend - Orchestrated to fade in long after the lines start drawing */}
             <div className="mt-6 text-center animate-in fade-in slide-in-from-bottom-2 duration-[4000ms] delay-[12000ms] fill-mode-both">
                 <div className="inline-flex items-center gap-4 mb-3">
                     <div className="flex items-center gap-1.5">
