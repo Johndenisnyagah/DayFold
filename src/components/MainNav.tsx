@@ -9,6 +9,7 @@ interface MainNavProps {
   onOpenSettings: () => void
   theme: 'light' | 'dark' | 'system'
   onThemeChange: (theme: 'light' | 'dark' | 'system') => void
+  isDark: boolean
 }
 
 export function MainNav({
@@ -19,9 +20,9 @@ export function MainNav({
   onJumpToday,
   onOpenSettings,
   theme,
-  onThemeChange
+  onThemeChange,
+  isDark
 }: MainNavProps) {
-  const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
   return (
     <header className="py-4 bg-stone-50/90 dark:bg-stone-950/90">
       <div className="flex items-center justify-between">
@@ -58,7 +59,7 @@ export function MainNav({
           >
             <ChevronRight className="w-5 h-5" strokeWidth={2} />
           </button>
-          
+
           {/* Theme Toggle */}
           <button
             onClick={() => onThemeChange(isDark ? 'light' : 'dark')}
@@ -71,7 +72,7 @@ export function MainNav({
               <Moon className="w-5 h-5" strokeWidth={2} />
             )}
           </button>
-          
+
           <button
             onClick={onOpenSettings}
             className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-stone-400 dark:text-stone-500 hover:text-stone-700 dark:hover:text-stone-300 active:opacity-50 transition-all duration-150"

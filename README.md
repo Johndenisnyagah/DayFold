@@ -12,9 +12,9 @@ Dayfold is a calm, minimal weekly task manager with iOS-inspired aesthetics. Its
 ### Core Functionality
 - **Week View** - Focus on one week at a time with a clean accordion interface
 - **Task Management** - Add, edit, complete, and delete tasks with inline editing
-- **Task Import** - Manually import incomplete tasks from yesterday
-- **Dark Mode** - System-aware theme switching (light/dark/system)
-- **Customization** - Choose Monday or Sunday as your week start
+- **Activity Calendar** - Track your consistency with an iOS-style minimal activity grid
+- **Dark Mode** - Robust, system-aware theme switching with OS-level sync
+- **Customization** - Choose Monday or Sunday as your week start, and manage themes in Settings
 
 ### Design Philosophy
 - **Calm Aesthetics** - iOS-inspired design with system fonts and subtle animations
@@ -79,10 +79,11 @@ When viewing today's tasks, you'll see a banner if yesterday has incomplete task
 - **Jump to today**: When viewing a different week, click "TODAY" to return
 - **Current week**: Week range is shown in the center of the header
 
-### Settings
+### Settings & Appearance
 Click the three-dot menu icon to:
-- Switch between Light/Dark/System theme
-- Choose Monday or Sunday as week start
+- **Activity Calendar**: View your task completion consistency over the last month. Completed days are highlighted with joined blocks for consecutive wins.
+- **Appearance**: Switch between Light/Dark/System theme. The app reactively tracks your OS settings in System mode.
+- **Week Start**: Choose Monday or Sunday as your week start.
 
 ## Tech Stack
 
@@ -129,7 +130,8 @@ dayfold/
 │   │   ├── WeekView.tsx     # Week accordion view
 │   │   ├── TaskList.tsx     # Task management
 │   │   ├── SettingsModal.tsx # User preferences
-│   │   └── ThemeToggle.tsx  # Theme management
+│   │   ├── ThemeToggle.tsx  # Theme management
+│   │   └── ActivityCalendar.tsx # Monthly completion tracking
 │   ├── lib/
 │   │   └── db.ts            # Database layer (Dexie)
 │   ├── types/               # TypeScript definitions

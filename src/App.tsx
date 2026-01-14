@@ -35,18 +35,18 @@ function App() {
   // ========================================================================
   // STATE MANAGEMENT
   // ========================================================================
-  
-  const { theme, setTheme } = useTheme()
-  
+
+  const { theme, setTheme, isDark } = useTheme()
+
   // Current week being displayed
   const [currentWeekStart, setCurrentWeekStart] = useState<Date>(new Date())
-  
+
   // Which day is expanded in the accordion view
   const [expandedDateKey, setExpandedDateKey] = useState<string | null>(getTodayDateKey())
-  
+
   // Settings modal visibility
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
-  
+
   // User preferences (theme, week start day)
   const [preferences, setPreferences] = useState<UserPreferences>({
     theme: 'system',
@@ -56,7 +56,7 @@ function App() {
   // ========================================================================
   // INITIALIZATION
   // ========================================================================
-  
+
   // Initialize database and load preferences on mount
   useEffect(() => {
     initializePreferences().then(async () => {
@@ -72,26 +72,26 @@ function App() {
   useEffect(() => {
     const today = new Date()
     const dayOfWeek = today.getDay()  // 0 = Sunday, 1 = Monday, etc.
-    
+
     // Calculate how many days to subtract to get to start of week
     let daysToSubtract = preferences.weekStartsOn === 'monday'
       ? (dayOfWeek === 0 ? 6 : dayOfWeek - 1)  // If Sunday, go back 6 days
       : dayOfWeek                                // If Sunday already, go back 0
-    
+
     const weekStart = new Date(today)
     weekStart.setDate(today.getDate() - daysToSubtract)
     weekStart.setHours(0, 0, 0, 0)
-    
+
     setCurrentWeekStart(weekStart)
   }, [preferences.weekStartsOn])
 
   // ========================================================================
   // DATA LOADING & PROCESSING
   // ========================================================================
-  
+
   // Generate array of 7 dates for the current week
   const weekDates = useMemo(() => getWeekDates(currentWeekStart), [currentWeekStart])
-  
+
   // Reactively load all tasks for the current week from IndexedDB
   // useLiveQuery auto-updates when database changes
   const allTasks = useLiveQuery(async () => {
@@ -128,7 +128,7 @@ function App() {
       const dateKey = formatDateKey(date)
       const dayNames = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY']
       const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-      
+
       return {
         dateKey,
         dayLabel: dayNames[date.getDay()],
@@ -144,7 +144,7 @@ function App() {
   // ========================================================================
   // UI STATE & NAVIGATION
   // ========================================================================
-  
+
   // Toggle day expansion (clicking same day collapses it)
   const handleDayToggle = useCallback((dateKey: string) => {
     setExpandedDateKey(prev => prev === dateKey ? null : dateKey)
@@ -155,10 +155,10 @@ function App() {
     const start = weekDates[0]
     const end = weekDates[6]
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-    
+
     const startStr = `${monthNames[start.getMonth()]} ${start.getDate()}`
     const endStr = `${monthNames[end.getMonth()]} ${end.getDate()}`
-    
+
     return `${startStr} – ${endStr}`
   }, [weekDates])
 
@@ -171,7 +171,7 @@ function App() {
   // ========================================================================
   // EVENT HANDLERS
   // ========================================================================
-  
+
   // Week navigation handlers
   const handlePrevWeek = useCallback(() => {
     const newStart = new Date(currentWeekStart)
@@ -188,15 +188,15 @@ function App() {
   const handleJumpToday = useCallback(() => {
     const today = new Date()
     const dayOfWeek = today.getDay()
-    
+
     let daysToSubtract = preferences.weekStartsOn === 'monday'
       ? (dayOfWeek === 0 ? 6 : dayOfWeek - 1)
       : dayOfWeek
-    
+
     const weekStart = new Date(today)
     weekStart.setDate(today.getDate() - daysToSubtract)
     weekStart.setHours(0, 0, 0, 0)
-    
+
     setCurrentWeekStart(weekStart)
     setExpandedDateKey(getTodayDateKey())
   }, [preferences.weekStartsOn])
@@ -254,6 +254,7 @@ function App() {
           onOpenSettings={() => setIsSettingsOpen(true)}
           theme={theme}
           onThemeChange={handleThemeChange}
+          isDark={isDark}
         />
         <main className="pb-12">
           <WeekView
@@ -276,8 +277,9 @@ function App() {
         onClose={() => setIsSettingsOpen(false)}
         preferences={preferences}
         onUpdatePreferences={handleUpdatePreferences}
+        onThemeChange={handleThemeChange}
       />
-      
+
       <Analytics />
     </>
   )
