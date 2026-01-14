@@ -42,7 +42,7 @@ class DayFoldDatabase extends Dexie {
 
   constructor() {
     super('DayFoldDB')  // Database name in IndexedDB
-    
+
     // Schema version 1: Initial structure
     this.version(1).stores({
       tasks: '++id, dateKey, completed, order, createdAt',  // Indexed fields for efficient queries
@@ -93,7 +93,7 @@ export async function getTasksForDate(dateKey: string): Promise<Task[]> {
 export async function getTasksForWeek(startDate: Date, endDate: Date): Promise<Task[]> {
   const startKey = formatDateKey(startDate)
   const endKey = formatDateKey(endDate)
-  
+
   return db.tasks
     .where('dateKey')
     .between(startKey, endKey, true, true)
@@ -110,7 +110,7 @@ export async function addTask(dateKey: string, text: string): Promise<number> {
   // Get the highest order for this date
   const tasks = await getTasksForDate(dateKey)
   const maxOrder = tasks.length > 0 ? Math.max(...tasks.map(t => t.order)) : -1
-  
+
   const now = Date.now()
   const id = await db.tasks.add({
     dateKey,
@@ -241,33 +241,33 @@ export async function carryOverIncompleteTasks(): Promise<number> {
   const yesterday = new Date()
   yesterday.setDate(yesterday.getDate() - 1)
   const yesterdayKey = formatDateKey(yesterday)
-  
+
   // Get today's tasks to check if we've already carried over
   const todayTasks = await getTasksForDate(today)
   const alreadyCarriedOver = todayTasks.some(t => t.carriedFrom === yesterdayKey)
-  
+
   if (alreadyCarriedOver) {
     return 0 // Already carried over today
   }
-  
+
   // Get incomplete tasks from yesterday
   const yesterdayTasks = await getTasksForDate(yesterdayKey)
   const incompleteTasks = yesterdayTasks.filter(t => !t.completed)
-  
+
   if (incompleteTasks.length === 0) {
     return 0
   }
-  
+
   // Get max order for today - only count incomplete tasks
   // This ensures imported tasks appear at the bottom
   const incompleteTodayTasks = todayTasks.filter(t => !t.completed)
-  const maxOrder = incompleteTodayTasks.length > 0 
-    ? Math.max(...incompleteTodayTasks.map(t => t.order)) 
+  const maxOrder = incompleteTodayTasks.length > 0
+    ? Math.max(...incompleteTodayTasks.map(t => t.order))
     : -1
-  
+
   // Copy incomplete tasks to today with carriedFrom tracking
   const now = Date.now()
-  const promises = incompleteTasks.map((task, index) => 
+  const promises = incompleteTasks.map((task, index) =>
     db.tasks.add({
       dateKey: today,
       text: task.text,
@@ -278,7 +278,7 @@ export async function carryOverIncompleteTasks(): Promise<number> {
       carriedFrom: yesterdayKey  // Mark as imported
     })
   )
-  
+
   await Promise.all(promises)
   return incompleteTasks.length
 }
@@ -293,15 +293,15 @@ export async function getYesterdayIncompleteCount(): Promise<number> {
   const yesterday = new Date()
   yesterday.setDate(yesterday.getDate() - 1)
   const yesterdayKey = formatDateKey(yesterday)
-  
+
   // Check if already imported today
   const todayTasks = await getTasksForDate(today)
   const alreadyCarriedOver = todayTasks.some(t => t.carriedFrom === yesterdayKey)
-  
+
   if (alreadyCarriedOver) {
     return 0 // Already imported, don't show banner
   }
-  
+
   const yesterdayTasks = await getTasksForDate(yesterdayKey)
   return yesterdayTasks.filter(t => !t.completed).length
 }

@@ -1,7 +1,8 @@
 import { X } from 'lucide-react'
-import type { UserPreferences } from '@/lib/db'
+import { type UserPreferences } from '@/lib/db'
 import { ActivityCalendar } from './ActivityCalendar'
 import { ThemeToggle } from './ThemeToggle'
+import { WeeklyCompletion } from './WeeklyCompletion'
 
 interface SettingsModalProps {
   isOpen: boolean
@@ -79,6 +80,14 @@ export function SettingsModal({
                   Sunday
                 </button>
               </div>
+            </div>
+
+            {/* Weekly Completion */}
+            <div className="border-t border-stone-100 dark:border-stone-800 pt-6">
+              <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-4 px-1">
+                Weekly Progress
+              </label>
+              <WeeklyCompletion weekStartsOn={preferences.weekStartsOn} />
             </div>
 
             {/* Activity Calendar */}

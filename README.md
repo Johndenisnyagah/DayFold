@@ -13,6 +13,7 @@ Dayfold is a calm, minimal weekly task manager with iOS-inspired aesthetics. Its
 - **Week View** - Focus on one week at a time with a clean accordion interface
 - **Task Management** - Add, edit, complete, and delete tasks with inline editing
 - **Activity Calendar** - Track your consistency with an iOS-style minimal activity grid
+- **Weekly Progress** - A stylistic line chart in Settings to visualize your task completion trends
 - **Dark Mode** - Robust, system-aware theme switching with OS-level sync
 - **Customization** - Choose Monday or Sunday as your week start, and manage themes in Settings
 
@@ -82,6 +83,7 @@ When viewing today's tasks, you'll see a banner if yesterday has incomplete task
 ### Settings & Appearance
 Click the three-dot menu icon to:
 - **Activity Calendar**: View your task completion consistency over the last month. Completed days are highlighted with joined blocks for consecutive wins.
+- **Weekly Progress**: A smooth, stylized line chart visualizes your "Total" vs "Completed" tasks for the current week, helping you see your output at a glance.
 - **Appearance**: Switch between Light/Dark/System theme. The app reactively tracks your OS settings in System mode.
 - **Week Start**: Choose Monday or Sunday as your week start.
 
@@ -131,6 +133,7 @@ dayfold/
 │   │   ├── TaskList.tsx     # Task management
 │   │   ├── SettingsModal.tsx # User preferences
 │   │   ├── ThemeToggle.tsx  # Theme management
+│   │   ├── WeeklyCompletion.tsx # Line chart visualization
 │   │   └── ActivityCalendar.tsx # Monthly completion tracking
 │   ├── lib/
 │   │   └── db.ts            # Database layer (Dexie)
@@ -188,6 +191,7 @@ dayfold/
 - **Cubic-bezier easing** - Smooth, natural motion
 - **Strikethrough animation** - Scales from left to right on complete
 - **Input border** - Orange line grows from left when typing
+- **Cinematic Line Charts** - Ultra-thin lines with a meditative 30s draw-in animation and subtle brand-orange glows for a premium feel
 
 ### Layout
 - **Max-width: 512px** - Optimal reading width

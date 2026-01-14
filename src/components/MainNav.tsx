@@ -7,7 +7,6 @@ interface MainNavProps {
   onNextWeek: () => void
   onJumpToday: () => void
   onOpenSettings: () => void
-  theme: 'light' | 'dark' | 'system'
   onThemeChange: (theme: 'light' | 'dark' | 'system') => void
   isDark: boolean
 }
@@ -19,7 +18,6 @@ export function MainNav({
   onNextWeek,
   onJumpToday,
   onOpenSettings,
-  theme,
   onThemeChange,
   isDark
 }: MainNavProps) {

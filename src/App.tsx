@@ -12,7 +12,7 @@ import { AppShell } from '@/components/AppShell'
 import { MainNav } from '@/components/MainNav'
 import { WeekView } from '@/components/WeekView'
 import { SettingsModal } from '@/components/SettingsModal'
-import { useTheme } from '@/components/ThemeToggle'
+import { useTheme } from '@/hooks/useTheme'
 import {
   db,
   initializePreferences,
@@ -31,27 +31,44 @@ import {
 } from '@/lib/db'
 import type { DayData, Task } from '@/types'
 
+/**
+ * Utility to calculate the start date of the week based on preference.
+ */
+function getInitialWeekStart(weekStartsOn: 'monday' | 'sunday') {
+  const today = new Date()
+  const dayOfWeek = today.getDay()
+  const daysToSubtract = weekStartsOn === 'monday'
+    ? (dayOfWeek === 0 ? 6 : dayOfWeek - 1)
+    : dayOfWeek
+
+  const weekStart = new Date(today)
+  weekStart.setDate(today.getDate() - daysToSubtract)
+  weekStart.setHours(0, 0, 0, 0)
+  return weekStart
+}
+
 function App() {
   // ========================================================================
   // STATE MANAGEMENT
   // ========================================================================
 
-  const { theme, setTheme, isDark } = useTheme()
+  const { setTheme, isDark } = useTheme()
 
   // Current week being displayed
-  const [currentWeekStart, setCurrentWeekStart] = useState<Date>(new Date())
-
-  // Which day is expanded in the accordion view
+  const [currentWeekStart, setCurrentWeekStart] = useState<Date>(() => getInitialWeekStart('monday'))
   const [expandedDateKey, setExpandedDateKey] = useState<string | null>(getTodayDateKey())
-
-  // Settings modal visibility
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
-
-  // User preferences (theme, week start day)
   const [preferences, setPreferences] = useState<UserPreferences>({
     theme: 'system',
     weekStartsOn: 'monday'
   })
+
+  // Adjust week start during rendering if preference changes (React pattern)
+  const [prevWeekStartsOn, setPrevWeekStartsOn] = useState(preferences.weekStartsOn)
+  if (preferences.weekStartsOn !== prevWeekStartsOn) {
+    setPrevWeekStartsOn(preferences.weekStartsOn)
+    setCurrentWeekStart(getInitialWeekStart(preferences.weekStartsOn))
+  }
 
   // ========================================================================
   // INITIALIZATION
@@ -67,23 +84,6 @@ function App() {
       }
     })
   }, [setTheme])
-
-  // Calculate week start based on user preference (Monday or Sunday)
-  useEffect(() => {
-    const today = new Date()
-    const dayOfWeek = today.getDay()  // 0 = Sunday, 1 = Monday, etc.
-
-    // Calculate how many days to subtract to get to start of week
-    let daysToSubtract = preferences.weekStartsOn === 'monday'
-      ? (dayOfWeek === 0 ? 6 : dayOfWeek - 1)  // If Sunday, go back 6 days
-      : dayOfWeek                                // If Sunday already, go back 0
-
-    const weekStart = new Date(today)
-    weekStart.setDate(today.getDate() - daysToSubtract)
-    weekStart.setHours(0, 0, 0, 0)
-
-    setCurrentWeekStart(weekStart)
-  }, [preferences.weekStartsOn])
 
   // ========================================================================
   // DATA LOADING & PROCESSING
@@ -189,7 +189,7 @@ function App() {
     const today = new Date()
     const dayOfWeek = today.getDay()
 
-    let daysToSubtract = preferences.weekStartsOn === 'monday'
+    const daysToSubtract = preferences.weekStartsOn === 'monday'
       ? (dayOfWeek === 0 ? 6 : dayOfWeek - 1)
       : dayOfWeek
 
@@ -252,7 +252,6 @@ function App() {
           onNextWeek={handleNextWeek}
           onJumpToday={handleJumpToday}
           onOpenSettings={() => setIsSettingsOpen(true)}
-          theme={theme}
           onThemeChange={handleThemeChange}
           isDark={isDark}
         />
