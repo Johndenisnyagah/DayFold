@@ -14,6 +14,7 @@ import { WeekView } from '@/components/WeekView'
 import { SettingsModal } from '@/components/SettingsModal'
 import { ErrorBanner } from '@/components/ErrorBanner'
 import { useTheme } from '@/hooks/useTheme'
+import { useNotifications } from '@/hooks/useNotifications'
 import {
   initializePreferences,
   getPreferences,
@@ -70,7 +71,9 @@ function App() {
   // Persistent user preferences synced with IndexedDB
   const [preferences, setPreferences] = useState<UserPreferences>({
     theme: 'system',
-    weekStartsOn: 'monday'
+    weekStartsOn: 'monday',
+    notificationsEnabled: false,
+    notificationTimes: ['09:00', '18:00']
   })
 
   // Global error state for database operations
@@ -83,6 +86,9 @@ function App() {
     setPrevWeekStartsOn(preferences.weekStartsOn)
     setCurrentWeekStart(getInitialWeekStart(preferences.weekStartsOn))
   }
+
+  // Handle browser notifications
+  useNotifications(preferences)
 
   // ========================================================================
   // INITIALIZATION

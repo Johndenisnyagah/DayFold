@@ -1,4 +1,4 @@
-import { X, Trash2, Repeat2 } from 'lucide-react'
+import { X, Trash2, Repeat2, Bell } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type UserPreferences } from '@/lib/db'
 import { ActivityCalendar } from './ActivityCalendar'
@@ -54,10 +54,10 @@ export function SettingsModal({
 
           {/* Content */}
           <div className="px-6 py-6 space-y-8 overflow-y-auto flex-1">
-            {/* Appearance Setting */}
+            {/* Theme Setting */}
             <div>
               <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-3">
-                Appearance
+                Theme
               </label>
               <ThemeToggle theme={preferences.theme} onThemeChange={onThemeChange} />
             </div>
@@ -131,8 +131,86 @@ export function SettingsModal({
                 </div>
               ) : (
                 <p className="text-sm text-stone-400 dark:text-stone-500 italic py-2 px-1">
-                  No recurring tasks set yet.
+                  none
                 </p>
+              )}
+            </div>
+
+            {/* Notification Settings */}
+            <div className="border-t border-stone-100 dark:border-stone-800 pt-6">
+              <div className="flex items-center justify-between mb-4">
+                <label className="flex items-center gap-2 text-sm font-medium text-stone-700 dark:text-stone-300">
+                  <Bell className="w-4 h-4 text-orange-500" />
+                  Browser Notifications
+                </label>
+                <button
+                  onClick={async () => {
+                    if (!preferences.notificationsEnabled) {
+                      const { requestNotificationPermission } = await import('@/lib/notifications')
+                      const permission = await requestNotificationPermission()
+                      if (permission === 'granted') {
+                        onUpdatePreferences({ notificationsEnabled: true })
+                      }
+                    } else {
+                      onUpdatePreferences({ notificationsEnabled: false })
+                    }
+                  }}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${preferences.notificationsEnabled ? 'bg-orange-500' : 'bg-stone-200 dark:bg-stone-700'
+                    }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${preferences.notificationsEnabled ? 'translate-x-6' : 'translate-x-1'
+                      }`}
+                  />
+                </button>
+              </div>
+
+              {preferences.notificationsEnabled && (
+                <div className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
+                  <div className="space-y-2">
+                    <p className="text-xs text-stone-500 dark:text-stone-400">
+                      Notify me of remaining tasks at:
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {preferences.notificationTimes.map((time, index) => (
+                        <div key={index} className="flex items-center gap-2 bg-stone-50 dark:bg-stone-800/50 p-2 rounded-lg border border-stone-100 dark:border-stone-800">
+                          <input
+                            type="time"
+                            value={time}
+                            onChange={(e) => {
+                              const newTimes = [...preferences.notificationTimes]
+                              newTimes[index] = e.target.value
+                              onUpdatePreferences({ notificationTimes: newTimes })
+                            }}
+                            className="bg-transparent text-sm font-medium text-stone-900 dark:text-stone-100 focus:outline-none w-full [color-scheme:light_dark]"
+                          />
+                          <button
+                            onClick={() => {
+                              const newTimes = preferences.notificationTimes.filter((_, i) => i !== index)
+                              onUpdatePreferences({ notificationTimes: newTimes })
+                            }}
+                            className="p-1 text-stone-400 hover:text-red-500"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                      {preferences.notificationTimes.length < 5 && (
+                        <button
+                          onClick={() => {
+                            onUpdatePreferences({
+                              notificationTimes: [...preferences.notificationTimes, '12:00']
+                            })
+                          }}
+                          className="flex items-center justify-center gap-1 p-2 rounded-lg border border-dashed border-stone-200 dark:border-stone-700 text-stone-500 hover:border-orange-500 hover:text-orange-500 transition-colors"
+                        >
+                          <span className="text-sm font-medium">+ Add Time</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                </div>
               )}
             </div>
 

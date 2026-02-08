@@ -48,6 +48,9 @@ export interface UserPreferences {
   theme: 'light' | 'dark' | 'system'      // Visual theme preference
   weekStartsOn: 'monday' | 'sunday'       // First day of week for navigation
   encryptionKey?: Uint8Array              // Master key for data protection
+  notificationsEnabled: boolean           // Whether browser notifications are active
+  notificationTimes: string[]             // Array of "HH:mm" strings for scheduled alerts
+  lastNotificationSent?: string          // Tracked as "YYYY-MM-DD HH:mm" to prevent duplicates
 }
 
 /**
@@ -101,15 +104,32 @@ export async function initializePreferences() {
     await db.preferences.add({
       theme: 'system',
       weekStartsOn: 'monday',
-      encryptionKey: rawKey
+      encryptionKey: rawKey,
+      notificationsEnabled: false,
+      notificationTimes: ['09:00', '18:00']
     })
   } else {
-    // Check if key exists (legacy support)
+    // Legacy support: Ensure new notification fields exist in existing records
     const prefs = await db.preferences.toCollection().first()
-    if (prefs && !prefs.encryptionKey) {
-      const key = await generateKey()
-      const rawKey = await exportKey(key)
-      await db.preferences.update(prefs.id!, { encryptionKey: rawKey })
+    if (prefs) {
+      const updates: Partial<UserPreferences> = {}
+
+      if (!prefs.encryptionKey) {
+        const key = await generateKey()
+        updates.encryptionKey = await exportKey(key)
+      }
+
+      if (prefs.notificationsEnabled === undefined) {
+        updates.notificationsEnabled = false
+      }
+
+      if (!prefs.notificationTimes) {
+        updates.notificationTimes = ['09:00', '18:00']
+      }
+
+      if (Object.keys(updates).length > 0) {
+        await db.preferences.update(prefs.id!, updates)
+      }
     }
   }
 }
