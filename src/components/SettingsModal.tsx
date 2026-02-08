@@ -1,5 +1,6 @@
-import { X } from 'lucide-react'
-import { type UserPreferences } from '@/lib/db'
+import { X, Trash2, Repeat2 } from 'lucide-react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db, type UserPreferences } from '@/lib/db'
 import { ActivityCalendar } from './ActivityCalendar'
 import { ThemeToggle } from './ThemeToggle'
 import { WeeklyCompletion } from './WeeklyCompletion'
@@ -10,6 +11,7 @@ interface SettingsModalProps {
   preferences: UserPreferences
   onUpdatePreferences: (updates: Partial<UserPreferences>) => void
   onThemeChange: (theme: 'light' | 'dark' | 'system') => void
+  onDeleteTemplate: (id: number) => void
 }
 
 export function SettingsModal({
@@ -17,9 +19,14 @@ export function SettingsModal({
   onClose,
   preferences,
   onUpdatePreferences,
-  onThemeChange
+  onThemeChange,
+  onDeleteTemplate
 }: SettingsModalProps) {
+  const templates = useLiveQuery(() => db.templates.toArray()) || []
+
   if (!isOpen) return null
+
+  const dayLabels = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
   return (
     <>
@@ -55,7 +62,7 @@ export function SettingsModal({
               <ThemeToggle theme={preferences.theme} onThemeChange={onThemeChange} />
             </div>
 
-            {/* Theme Setting */}
+            {/* Week Start Setting */}
             <div>
               <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-3">
                 Week starts on
@@ -82,6 +89,53 @@ export function SettingsModal({
               </div>
             </div>
 
+            {/* Recurring Tasks Setting */}
+            <div>
+              <label className="flex items-center gap-2 text-sm font-medium text-stone-700 dark:text-stone-300 mb-3">
+                <Repeat2 className="w-4 h-4 text-orange-500" />
+                Recurring Tasks
+              </label>
+              {templates.length > 0 ? (
+                <div className="space-y-2">
+                  {templates.map((template) => (
+                    <div
+                      key={template.id}
+                      className="flex items-center justify-between p-3 bg-stone-50 dark:bg-stone-800/50 rounded-xl"
+                    >
+                      <div className="flex-1 min-w-0 pr-4">
+                        <p className="text-sm font-medium text-stone-900 dark:text-stone-100 truncate">
+                          {template.text}
+                        </p>
+                        <div className="flex gap-1 mt-1">
+                          {dayLabels.map((label, i) => (
+                            <span
+                              key={i}
+                              className={`text-[9px] font-bold w-4 h-4 flex items-center justify-center rounded-full ${template.daysOfWeek.includes(i)
+                                ? 'bg-orange-500/20 text-orange-600 dark:text-orange-400'
+                                : 'text-stone-300 dark:text-stone-600'
+                                }`}
+                            >
+                              {label}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => template.id && onDeleteTemplate(template.id)}
+                        className="p-2 text-stone-400 hover:text-red-500 transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-stone-400 dark:text-stone-500 italic py-2 px-1">
+                  No recurring tasks set yet.
+                </p>
+              )}
+            </div>
+
             {/* Weekly Completion */}
             <div className="border-t border-stone-100 dark:border-stone-800 pt-6">
               <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-4 px-1">
@@ -91,7 +145,7 @@ export function SettingsModal({
             </div>
 
             {/* Activity Calendar */}
-            <div className="border-t border-stone-100 dark:border-stone-800 pt-2">
+            <div className="border-t border-stone-100 dark:border-stone-800 pt-2 pb-4">
               <ActivityCalendar />
             </div>
           </div>

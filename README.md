@@ -16,12 +16,14 @@ Dayfold is a calm, minimal weekly task manager with iOS-inspired aesthetics. Its
 - **Weekly Progress** - A stylistic line chart in Settings to visualize your task completion trends
 - **Dark Mode** - Robust, system-aware theme switching with OS-level sync
 - **Customization** - Choose Monday or Sunday as your week start, and manage themes in Settings
+- **Recurring Tasks** - Set tasks to repeat daily, on weekdays, weekends, or custom days of the week
 
 ### Design Philosophy
 - **Calm Aesthetics** - iOS-inspired design with system fonts and subtle animations
 - **Local-First** - All data stored in browser IndexedDB, works completely offline
-- **Privacy-First** - No tracking, no analytics, no external dependencies
+- **Privacy-First** - No tracking, no analytics, no external dependencies. All task data is **encrypted at rest** using AES-GCM (256-bit).
 - **Minimal Chrome** - Header stays out of the way so tasks stay the hero
+- **Security-Minded** - Personal master key generated per installation; tasks are readable only by your app.
 
 ## Getting Started
 
@@ -67,6 +69,7 @@ The optimized build will be in the `dist/` folder, ready to deploy to any static
 - **Delete a task**: Hover over a task and click the X button
 - **Expand a day**: Click on any day name to view/manage tasks
 - **Collapse a day**: Click the expanded day name again to minimize
+- **Make task recurring**: Click the repeat icon next to the "Add" button or hover over an existing task to set a schedule
 
 ### Importing Yesterday's Tasks
 When viewing today's tasks, you'll see a banner if yesterday has incomplete tasks:
@@ -86,6 +89,8 @@ Click the three-dot menu icon to:
 - **Weekly Progress**: A smooth, stylized line chart visualizes your "Total" vs "Completed" tasks for the current week, helping you see your output at a glance.
 - **Appearance**: Switch between Light/Dark/System theme. The app reactively tracks your OS settings in System mode.
 - **Week Start**: Choose Monday or Sunday as your week start.
+- **Manage Recurring Tasks**: View and delete your active task templates in the settings menu.
+- **Error Protection**: A global error banner will notify you if storage is full or if a database operation fails.
 
 ## Tech Stack
 
@@ -108,6 +113,7 @@ Click the three-dot menu icon to:
 - **Radix UI** - Accessible, unstyled components for dialogs and dropdowns
 - **Lucide React** - Crisp, consistent icons
 - **Custom Animations** - CSS transitions for smooth interactions
+- **Web Crypto API** - Industry-standard AES-GCM encryption for data at rest
 
 ### Key Dependencies
 ```json
@@ -133,10 +139,13 @@ dayfold/
 │   │   ├── TaskList.tsx     # Task management
 │   │   ├── SettingsModal.tsx # User preferences
 │   │   ├── ThemeToggle.tsx  # Theme management
+│   │   ├── RecurrencePicker.tsx # Selection for recurring days
 │   │   ├── WeeklyCompletion.tsx # Line chart visualization
-│   │   └── ActivityCalendar.tsx # Monthly completion tracking
+│   │   ├── ActivityCalendar.tsx # Monthly completion tracking
+│   │   └── ErrorBanner.tsx      # Global database error notification
 │   ├── lib/
-│   │   └── db.ts            # Database layer (Dexie)
+│   │   ├── db.ts            # Database layer (Dexie)
+│   │   └── crypto.ts        # AES-GCM encryption utilities
 │   ├── types/               # TypeScript definitions
 │   │   └── index.ts         # Type definitions
 │   ├── App.tsx              # Main application
@@ -156,17 +165,29 @@ dayfold/
 **Tasks Table**
 - `id` - Auto-increment primary key
 - `dateKey` - Date string (YYYY-MM-DD)
-- `text` - Task description
+- `text` - Encrypted task description (AES-GCM)
 - `completed` - Boolean completion status
 - `order` - Position in list (0-based)
 - `createdAt` - Unix timestamp
 - `updatedAt` - Unix timestamp
 - `carriedFrom` - Original date if imported (optional)
+- `templateId` - ID of the recurrence template (optional)
+- `iv` - Initialization vector for decryption
+
+**Templates Table**
+- `id` - Auto-increment primary key
+- `text` - Encrypted task description (AES-GCM)
+- `daysOfWeek` - Array of numbers (0-6)
+- `active` - Boolean status
+- `createdAt` - Unix timestamp
+- `updatedAt` - Unix timestamp
+- `iv` - Initialization vector for decryption
 
 **Preferences Table**
 - `id` - Auto-increment primary key
 - `theme` - 'light' | 'dark' | 'system'
 - `weekStartsOn` - 'monday' | 'sunday'
+- `encryptionKey` - Master key for the device (Uint8Array)
 
 ### Data Persistence
 - All data is stored locally in your browser's IndexedDB
@@ -274,6 +295,6 @@ Copyright (c) 2026 John Denis Nyagah
 
 ---
 
-**Built with care for people who want to stay organized without surveillance.**
+**Built with care for people who want to stay organized with total privacy.**
 
-*Last updated: January 2026*
+*Last updated: February 2026*

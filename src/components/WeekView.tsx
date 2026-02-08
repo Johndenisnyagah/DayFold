@@ -13,6 +13,7 @@ interface WeekViewProps {
   onDeleteTask: (id: number) => void
   yesterdayIncompleteCount?: number
   onCarryOverTasks?: () => void
+  onAddTemplate: (text: string, daysOfWeek: number[]) => void
 }
 
 /**
@@ -31,7 +32,8 @@ export function WeekView({
   onUpdateTask,
   onDeleteTask,
   yesterdayIncompleteCount,
-  onCarryOverTasks
+  onCarryOverTasks,
+  onAddTemplate
 }: WeekViewProps) {
   return (
     <div className="w-full max-w-lg mx-auto">
@@ -49,6 +51,7 @@ export function WeekView({
             onDeleteTask={onDeleteTask}
             yesterdayIncompleteCount={yesterdayIncompleteCount}
             onCarryOverTasks={onCarryOverTasks}
+            onAddTemplate={onAddTemplate}
           />
         ))}
       </div>
@@ -67,6 +70,7 @@ interface DayItemProps {
   onDeleteTask: (id: number) => void
   yesterdayIncompleteCount?: number
   onCarryOverTasks?: () => void
+  onAddTemplate: (text: string, daysOfWeek: number[]) => void
 }
 
 /**
@@ -85,7 +89,8 @@ function DayItem({
   onUpdateTask,
   onDeleteTask,
   yesterdayIncompleteCount,
-  onCarryOverTasks
+  onCarryOverTasks,
+  onAddTemplate
 }: DayItemProps) {
   const contentRef = useRef<HTMLDivElement>(null)
   const [contentHeight, setContentHeight] = useState(0)
@@ -185,6 +190,7 @@ function DayItem({
             isToday={day.isToday}
             yesterdayIncompleteCount={yesterdayIncompleteCount}
             onCarryOverTasks={onCarryOverTasks}
+            onAddTemplate={onAddTemplate}
           />
         </div>
       </div>

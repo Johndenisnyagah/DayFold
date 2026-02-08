@@ -6,6 +6,7 @@
  */
 
 import Dexie, { type EntityTable } from 'dexie'
+import { generateKey, exportKey, importKey, encrypt, decrypt, toBase64, fromBase64 } from './crypto'
 
 /**
  * Task Interface
@@ -14,12 +15,28 @@ import Dexie, { type EntityTable } from 'dexie'
 export interface Task {
   id?: number                    // Auto-generated primary key
   dateKey: string                // Format: YYYY-MM-DD - which day this task belongs to
-  text: string                   // Task description
+  text: string                   // Task description (plain or encrypted)
   completed: boolean             // Completion status
   order: number                  // Position in the list (0-based)
   createdAt: number              // Unix timestamp when created
   updatedAt: number              // Unix timestamp when last modified
   carriedFrom?: string           // Original dateKey if task was imported from another day
+  templateId?: number            // ID of the template this task was generated from
+  iv?: string                    // Initialization vector for encryption (Base64)
+}
+
+/**
+ * Recurrence Template Interface
+ * Used to automatically generate tasks for specific days
+ */
+export interface RecurrenceTemplate {
+  id?: number
+  text: string                   // Task description (plain or encrypted)
+  daysOfWeek: number[]           // Array of 0-6 (0=Sunday)
+  active: boolean                // Whether the template is currently active
+  createdAt: number
+  updatedAt: number
+  iv?: string                    // Initialization vector for encryption
 }
 
 /**
@@ -30,6 +47,7 @@ export interface UserPreferences {
   id?: number                              // Auto-generated primary key
   theme: 'light' | 'dark' | 'system'      // Visual theme preference
   weekStartsOn: 'monday' | 'sunday'       // First day of week for navigation
+  encryptionKey?: Uint8Array              // Master key for data protection
 }
 
 /**
@@ -39,14 +57,29 @@ export interface UserPreferences {
 class DayFoldDatabase extends Dexie {
   tasks!: EntityTable<Task, 'id'>
   preferences!: EntityTable<UserPreferences, 'id'>
+  templates!: EntityTable<RecurrenceTemplate, 'id'>
 
   constructor() {
     super('DayFoldDB')  // Database name in IndexedDB
 
     // Schema version 1: Initial structure
     this.version(1).stores({
-      tasks: '++id, dateKey, completed, order, createdAt',  // Indexed fields for efficient queries
+      tasks: '++id, dateKey, order, createdAt',
       preferences: '++id'
+    })
+
+    // Schema version 2: Adding templates support (deprecated indices)
+    this.version(2).stores({
+      tasks: '++id, dateKey, order, createdAt, templateId, [templateId+dateKey]',
+      preferences: '++id',
+      templates: '++id'
+    })
+
+    // Schema version 3: Final refinement for stability
+    this.version(3).stores({
+      tasks: '++id, dateKey, order, templateId, [templateId+dateKey]',
+      preferences: '++id',
+      templates: '++id'
     })
   }
 }
@@ -56,91 +89,155 @@ export const db = new DayFoldDatabase()
 
 /**
  * Initialize default preferences on first app launch
- * Creates a preferences record if none exists
+ * Creates a preferences record if none exists.
+ * Also generates a secure encryption key for this install.
  */
 export async function initializePreferences() {
   const count = await db.preferences.count()
   if (count === 0) {
+    const key = await generateKey()
+    const rawKey = await exportKey(key)
+
     await db.preferences.add({
       theme: 'system',
-      weekStartsOn: 'monday'
+      weekStartsOn: 'monday',
+      encryptionKey: rawKey
     })
+  } else {
+    // Check if key exists (legacy support)
+    const prefs = await db.preferences.toCollection().first()
+    if (prefs && !prefs.encryptionKey) {
+      const key = await generateKey()
+      const rawKey = await exportKey(key)
+      await db.preferences.update(prefs.id!, { encryptionKey: rawKey })
+    }
   }
+}
+
+/**
+ * Get the master encryption key from preferences
+ */
+let memoizedKey: CryptoKey | null = null
+export async function getMasterKey(): Promise<CryptoKey | null> {
+  if (memoizedKey) return memoizedKey
+
+  const prefs = await getPreferences()
+  if (prefs?.encryptionKey) {
+    memoizedKey = await importKey(prefs.encryptionKey)
+    return memoizedKey
+  }
+  return null
 }
 
 // ============================================================================
 // TASK CRUD OPERATIONS
 // ============================================================================
 
-/**
- * Get all tasks for a specific date, sorted by order
- * @param dateKey - Date in YYYY-MM-DD format
- * @returns Array of tasks for that day
- */
 export async function getTasksForDate(dateKey: string): Promise<Task[]> {
-  return db.tasks
+  const tasks = await db.tasks
     .where('dateKey')
     .equals(dateKey)
     .sortBy('order')
+
+  return Promise.all(tasks.map(decryptTask))
 }
 
 /**
- * Get all tasks within a date range (for week view)
- * @param startDate - Start of the date range
- * @param endDate - End of the date range
- * @returns Array of all tasks in that range
+ * Internal helper to decrypt a task's text if iv is present.
+ * Uses window.crypto AES-GCM decryption with the master key.
  */
+async function decryptTask(task: Task): Promise<Task> {
+  if (!task.iv) return task
+
+  const key = await getMasterKey()
+  if (!key) return task
+
+  const decrypted = await decrypt(fromBase64(task.text), fromBase64(task.iv), key)
+  return { ...task, text: decrypted }
+}
+
+/**
+ * Internal helper to encrypt a task's text.
+ * Generates a unique IV for each encryption and returns Base64 data.
+ */
+async function encryptTask(text: string): Promise<{ text: string; iv: string }> {
+  const key = await getMasterKey()
+  if (!key) return { text, iv: '' }
+
+  const { iv, data } = await encrypt(text, key)
+  return {
+    text: toBase64(data),
+    iv: toBase64(iv)
+  }
+}
+
 export async function getTasksForWeek(startDate: Date, endDate: Date): Promise<Task[]> {
   const startKey = formatDateKey(startDate)
   const endKey = formatDateKey(endDate)
 
-  return db.tasks
+  const tasks = await db.tasks
     .where('dateKey')
     .between(startKey, endKey, true, true)
     .sortBy('order')
+
+  return Promise.all(tasks.map(decryptTask))
 }
 
-/**
- * Add a new task to a specific day
- * @param dateKey - Date in YYYY-MM-DD format
- * @param text - Task description
- * @returns ID of the newly created task
- */
 export async function addTask(dateKey: string, text: string): Promise<number> {
-  // Get the highest order for this date
-  const tasks = await getTasksForDate(dateKey)
-  const maxOrder = tasks.length > 0 ? Math.max(...tasks.map(t => t.order)) : -1
+  try {
+    const trimmedText = text.trim().substring(0, 200)
 
-  const now = Date.now()
-  const id = await db.tasks.add({
-    dateKey,
-    text,
-    completed: false,
-    order: maxOrder + 1,
-    createdAt: now,
-    updatedAt: now
-  })
-  return id as number
+    // Get the highest order for this date
+    const tasks = await getTasksForDate(dateKey)
+    const maxOrder = tasks.length > 0 ? Math.max(...tasks.map(t => t.order)) : -1
+
+    const { text: encryptedText, iv } = await encryptTask(trimmedText)
+    const now = Date.now()
+
+    const id = await db.tasks.add({
+      dateKey,
+      text: encryptedText,
+      iv,
+      completed: false,
+      order: maxOrder + 1,
+      createdAt: now,
+      updatedAt: now
+    })
+    return id as number
+  } catch (error) {
+    console.error('DayFold: Error adding task', error)
+    throw new Error('Failed to save task. Please check storage.')
+  }
 }
 
-/**
- * Update task properties (text, completion status, etc.)
- * @param id - Task ID
- * @param updates - Partial task object with fields to update
- */
 export async function updateTask(id: number, updates: Partial<Task>): Promise<void> {
-  await db.tasks.update(id, {
-    ...updates,
-    updatedAt: Date.now()
-  })
+  try {
+    const finalUpdates: Partial<Task> = { ...updates }
+
+    if (updates.text !== undefined) {
+      const trimmedText = updates.text.trim().substring(0, 200)
+      const { text: encryptedText, iv } = await encryptTask(trimmedText)
+      finalUpdates.text = encryptedText
+      finalUpdates.iv = iv
+    }
+
+    await db.tasks.update(id, {
+      ...finalUpdates,
+      updatedAt: Date.now()
+    })
+  } catch (error) {
+    console.error('DayFold: Error updating task', error)
+    throw new Error('Failed to update task.')
+  }
 }
 
-/**
- * Delete a task permanently
- * @param id - Task ID to delete
- */
 export async function deleteTask(id: number): Promise<void> {
-  await db.tasks.delete(id)
+  try {
+    await db.tasks.delete(id)
+  } catch (error) {
+    console.error('DayFold: Error deleting task', error)
+    throw new Error('Failed to delete task.')
+  }
 }
 
 /**
@@ -267,17 +364,19 @@ export async function carryOverIncompleteTasks(): Promise<number> {
 
   // Copy incomplete tasks to today with carriedFrom tracking
   const now = Date.now()
-  const promises = incompleteTasks.map((task, index) =>
-    db.tasks.add({
+  const promises = incompleteTasks.map(async (task, index) => {
+    const { text: encryptedText, iv } = await encryptTask(task.text)
+    return db.tasks.add({
       dateKey: today,
-      text: task.text,
+      text: encryptedText,
+      iv: iv,
       completed: false,
       order: maxOrder + 1 + index,
       createdAt: now,
       updatedAt: now,
       carriedFrom: yesterdayKey  // Mark as imported
     })
-  )
+  })
 
   await Promise.all(promises)
   return incompleteTasks.length
@@ -304,4 +403,133 @@ export async function getYesterdayIncompleteCount(): Promise<number> {
 
   const yesterdayTasks = await getTasksForDate(yesterdayKey)
   return yesterdayTasks.filter(t => !t.completed).length
+}
+
+// ============================================================================
+// RECURRING TASKS (TEMPLATES)
+// ============================================================================
+
+/**
+ * Create a new recurrence template
+ */
+export async function addTemplate(text: string, daysOfWeek: number[]): Promise<number> {
+  const trimmedText = text.trim().substring(0, 200)
+  const { text: encryptedText, iv } = await encryptTask(trimmedText)
+
+  const now = Date.now()
+  const id = await db.templates.add({
+    text: encryptedText,
+    daysOfWeek,
+    active: true,
+    createdAt: now,
+    updatedAt: now,
+    iv
+  })
+  return id as number
+}
+
+async function decryptTemplate(template: RecurrenceTemplate): Promise<RecurrenceTemplate> {
+  if (!template.iv) return template
+
+  const key = await getMasterKey()
+  if (!key) return template
+
+  const decrypted = await decrypt(fromBase64(template.text), fromBase64(template.iv), key)
+  return { ...template, text: decrypted }
+}
+
+export async function getActiveTemplates(): Promise<RecurrenceTemplate[]> {
+  const templates = await db.templates.toCollection().filter(t => t.active === true).toArray()
+  return Promise.all(templates.map(decryptTemplate))
+}
+
+export async function updateTemplate(id: number, updates: Partial<RecurrenceTemplate>): Promise<void> {
+  const finalUpdates: Partial<RecurrenceTemplate> = { ...updates }
+
+  if (updates.text !== undefined) {
+    const trimmedText = updates.text.trim().substring(0, 200)
+    const { text: encryptedText, iv } = await encryptTask(trimmedText)
+    finalUpdates.text = encryptedText
+    finalUpdates.iv = iv
+  }
+
+  await db.templates.update(id, {
+    ...finalUpdates,
+    updatedAt: Date.now()
+  })
+}
+
+export async function deleteTemplate(id: number): Promise<void> {
+  await db.transaction('rw', db.tasks, db.templates, async () => {
+    // Delete all task instances generated from this template
+    await db.tasks.where('templateId').equals(id).delete()
+    // Delete the template itself
+    await db.templates.delete(id)
+  })
+}
+
+/**
+ * Sync recurring tasks for a specific date range.
+ * This should be called whenever the week view changes.
+ * It ensures that all templates have a corresponding task for the dates in range.
+ */
+export async function syncRecurringTasks(dates: Date[]): Promise<void> {
+  if (!dates || dates.length === 0) return
+
+  try {
+    const templates = await getActiveTemplates()
+    if (templates.length === 0) return
+
+    for (const date of dates) {
+      const dayOfWeek = date.getDay()
+      const dateKey = formatDateKey(date)
+
+      // Templates that should have a task today
+      const schedulesToday = templates.filter(t => t.daysOfWeek.includes(dayOfWeek))
+      if (schedulesToday.length === 0) continue
+
+      const dayTasks = await getTasksForDate(dateKey)
+
+      for (const template of schedulesToday) {
+        if (!template.id) continue
+
+        // Check if task exists for this template/date combo
+        // We match by templateId OR by text-match for tasks not yet linked
+        const existingTask = dayTasks.find(t =>
+          t.templateId === template.id ||
+          (t.text.trim().toLowerCase() === template.text.trim().toLowerCase() && !t.templateId)
+        )
+
+        if (existingTask) {
+          // If we found a text-match that isn't linked, link it for trackability!
+          if (!existingTask.templateId) {
+            await updateTask(existingTask.id!, { templateId: template.id })
+            existingTask.templateId = template.id // Update local ref for this loop
+          }
+          continue
+        }
+
+        const maxOrder = dayTasks.length > 0 ? Math.max(...dayTasks.map(t => t.order)) : -1
+        const now = Date.now()
+
+        const { text: encryptedText, iv } = await encryptTask(template.text)
+        const newTask: Task = {
+          dateKey,
+          text: encryptedText,
+          iv,
+          completed: false,
+          order: maxOrder + 1,
+          createdAt: now,
+          updatedAt: now,
+          templateId: template.id
+        }
+
+        await db.tasks.add(newTask)
+        // Decrypt for local push so matching logic works if loop repeats (though usually it doesn't for the same day)
+        dayTasks.push({ ...newTask, text: template.text })
+      }
+    }
+  } catch (error) {
+    console.error('DayFold: Recurring sync failed', error)
+  }
 }

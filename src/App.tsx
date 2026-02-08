@@ -12,9 +12,9 @@ import { AppShell } from '@/components/AppShell'
 import { MainNav } from '@/components/MainNav'
 import { WeekView } from '@/components/WeekView'
 import { SettingsModal } from '@/components/SettingsModal'
+import { ErrorBanner } from '@/components/ErrorBanner'
 import { useTheme } from '@/hooks/useTheme'
 import {
-  db,
   initializePreferences,
   getPreferences,
   updatePreferences,
@@ -23,10 +23,14 @@ import {
   deleteTask,
   toggleTaskComplete,
   formatDateKey,
+  getTasksForWeek,
   getWeekDates,
   getTodayDateKey,
   carryOverIncompleteTasks,
   getYesterdayIncompleteCount,
+  syncRecurringTasks,
+  addTemplate,
+  deleteTemplate,
   type UserPreferences
 } from '@/lib/db'
 import type { DayData, Task } from '@/types'
@@ -69,6 +73,9 @@ function App() {
     weekStartsOn: 'monday'
   })
 
+  // Global error state for database operations
+  const [dbError, setDbError] = useState<string | null>(null)
+
   // Synchronization: When the 'weekStartsOn' preference changes, re-calculate the 
   // current week's start date immediately during rendering to avoid layout shifts.
   const [prevWeekStartsOn, setPrevWeekStartsOn] = useState(preferences.weekStartsOn)
@@ -99,17 +106,17 @@ function App() {
   // Derived array of 7 Date objects representing the currently viewed week
   const weekDates = useMemo(() => getWeekDates(currentWeekStart), [currentWeekStart])
 
+  // Separate effect to handle recurring task synchronization when the week changes
+  useEffect(() => {
+    syncRecurringTasks(weekDates)
+  }, [weekDates])
+
   /**
    * Reactive query that fetches all tasks for the current week range.
    * Documentation: useLiveQuery automatically re-runs when IndexedDB 'tasks' changes.
    */
   const allTasks = useLiveQuery(async () => {
-    const startKey = formatDateKey(weekDates[0])
-    const endKey = formatDateKey(weekDates[6])
-    return db.tasks
-      .where('dateKey')
-      .between(startKey, endKey, true, true)
-      .toArray()
+    return await getTasksForWeek(weekDates[0], weekDates[6])
   }, [weekDates])
 
   /**
@@ -222,19 +229,35 @@ function App() {
 
   // Task handlers
   const handleAddTask = useCallback(async (dateKey: string, text: string) => {
-    await addTask(dateKey, text)
+    try {
+      await addTask(dateKey, text)
+    } catch (err: any) {
+      setDbError(err.message)
+    }
   }, [])
 
   const handleToggleTask = useCallback(async (id: number) => {
-    await toggleTaskComplete(id)
+    try {
+      await toggleTaskComplete(id)
+    } catch (err: any) {
+      setDbError(err.message)
+    }
   }, [])
 
   const handleUpdateTask = useCallback(async (id: number, text: string) => {
-    await updateTask(id, { text })
+    try {
+      await updateTask(id, { text })
+    } catch (err: any) {
+      setDbError(err.message)
+    }
   }, [])
 
   const handleDeleteTask = useCallback(async (id: number) => {
-    await deleteTask(id)
+    try {
+      await deleteTask(id)
+    } catch (err: any) {
+      setDbError(err.message)
+    }
   }, [])
 
   /**
@@ -246,6 +269,25 @@ function App() {
     if (prefs) {
       setPreferences(prefs)
     }
+  }, [])
+
+  // Template handlers
+  const handleAddTemplate = useCallback(async (text: string, daysOfWeek: number[], sourceTaskId?: number) => {
+    const templateId = await addTemplate(text, daysOfWeek)
+
+    // Link existing task if it was used to create this template
+    if (sourceTaskId) {
+      await updateTask(sourceTaskId, { templateId })
+    }
+
+    // Sync for the current week to show new recurring tasks immediately
+    await syncRecurringTasks(weekDates)
+  }, [weekDates])
+
+  const handleDeleteTemplate = useCallback(async (id: number) => {
+    await deleteTemplate(id)
+    // Note: We don't delete existing tasks generated from this template,
+    // which is the common behavior unless specified otherwise.
   }, [])
 
   const handleThemeChange = useCallback((newTheme: 'light' | 'dark' | 'system') => {
@@ -279,6 +321,7 @@ function App() {
           isDark={isDark}
         />
         <main className="pb-12">
+          <ErrorBanner message={dbError} onClear={() => setDbError(null)} />
           <WeekView
             days={days}
             expandedDateKey={expandedDateKey}
@@ -290,6 +333,7 @@ function App() {
             onDeleteTask={handleDeleteTask}
             yesterdayIncompleteCount={yesterdayIncompleteCount}
             onCarryOverTasks={handleCarryOverTasks}
+            onAddTemplate={handleAddTemplate}
           />
         </main>
       </AppShell>
@@ -300,6 +344,7 @@ function App() {
         preferences={preferences}
         onUpdatePreferences={handleUpdatePreferences}
         onThemeChange={handleThemeChange}
+        onDeleteTemplate={handleDeleteTemplate}
       />
 
       <Analytics />

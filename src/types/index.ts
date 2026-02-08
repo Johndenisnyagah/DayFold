@@ -1,4 +1,4 @@
-import type { Task } from '@/lib/db'
+import type { Task, RecurrenceTemplate } from '@/lib/db'
 
 export interface DayData {
   dateKey: string
@@ -21,4 +21,4 @@ export interface WeekData {
   days: DayData[]
 }
 
-export { type Task }
+export { type Task, type RecurrenceTemplate }

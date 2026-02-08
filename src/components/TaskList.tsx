@@ -1,17 +1,7 @@
-/**
- * TaskList Component
- * 
- * Displays and manages tasks for a specific day.
- * Features:
- * - Inline task editing (click to edit)
- * - Task completion with animated strikethrough
- * - Import banner for yesterday's incomplete tasks (today only)
- * - Animated input border on focus
- */
-
 import { useState, useRef, useEffect, type KeyboardEvent } from 'react'
-import { X, Plus, Forward } from 'lucide-react'
+import { X, Plus, Forward, Repeat2 } from 'lucide-react'
 import type { Task } from '@/types'
+import { RecurrencePicker } from './RecurrencePicker'
 
 interface TaskListProps {
   tasks: Task[]                              // Tasks to display
@@ -22,6 +12,7 @@ interface TaskListProps {
   isToday?: boolean                          // Is this today's task list?
   yesterdayIncompleteCount?: number          // Count of importable tasks
   onCarryOverTasks?: () => void              // Import yesterday's tasks
+  onAddTemplate: (text: string, daysOfWeek: number[], sourceTaskId?: number) => void
 }
 
 /**
@@ -38,17 +29,34 @@ export function TaskList({
   onDeleteTask,
   isToday = false,
   yesterdayIncompleteCount = 0,
-  onCarryOverTasks
+  onCarryOverTasks,
+  onAddTemplate
 }: TaskListProps) {
   const [newTaskText, setNewTaskText] = useState('')
+  const [showRecurrence, setShowRecurrence] = useState(false)
+  const [recurrenceDays, setRecurrenceDays] = useState<number[]>([])
 
   /**
    * Dispatches the add task action and resets local input state.
    */
-  const handleAddTask = () => {
-    if (newTaskText.trim()) {
-      onAddTask(newTaskText.trim())
-      setNewTaskText('')
+  const handleAddTask = async () => {
+    if (!newTaskText.trim()) {
+      setShowRecurrence(false)
+      return
+    }
+
+    const text = newTaskText.trim()
+    const days = [...recurrenceDays]
+
+    // Reset state immediately for better UX
+    setNewTaskText('')
+    setRecurrenceDays([])
+    setShowRecurrence(false)
+
+    if (days.length > 0) {
+      await onAddTemplate(text, days)
+    } else {
+      await onAddTask(text)
     }
   }
 
@@ -86,6 +94,7 @@ export function TaskList({
               onToggle={() => task.id && onToggleTask(task.id)}
               onUpdate={(text) => task.id && onUpdateTask(task.id, text)}
               onDelete={() => task.id && onDeleteTask(task.id)}
+              onMakeRecurring={(days) => onAddTemplate(task.text, days, task.id)}
             />
           ))}
         </ul>
@@ -99,13 +108,23 @@ export function TaskList({
 
       {/* ADD TASK INPUT: Features an organic expanding border-bottom on focus. */}
       <div className="pt-2 relative">
+        {showRecurrence && (
+          <RecurrencePicker
+            selectedDays={recurrenceDays}
+            onChange={setRecurrenceDays}
+            onClose={() => setShowRecurrence(false)}
+            onConfirm={handleAddTask}
+          />
+        )}
+
         <input
           type="text"
           value={newTaskText}
-          onChange={(e) => setNewTaskText(e.target.value)}
+          onChange={(e) => setNewTaskText(e.target.value.substring(0, 200))}
           onKeyDown={handleKeyDown}
-          placeholder="Add a task..."
-          className="w-full px-3 py-2 pr-12 text-sm bg-transparent text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none border-b border-transparent"
+          placeholder={recurrenceDays.length > 0 ? "Repeat this task..." : "Add a task..."}
+          className="w-full px-3 py-2 pr-20 text-sm bg-transparent text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none border-b border-transparent"
+          maxLength={200}
         />
         {/* Animated underline indicator */}
         <span
@@ -114,19 +133,31 @@ export function TaskList({
             transform: newTaskText ? 'scaleX(1)' : 'scaleX(0)'
           }}
         />
-        <button
-          onClick={handleAddTask}
-          className="absolute right-1 top-1/2 -translate-y-1/2 p-2 min-w-[44px] min-h-[44px] flex items-center justify-center transition-opacity duration-300 hover:opacity-70 active:opacity-50 z-10"
-          aria-label="Add task"
-        >
-          <Plus
-            className={`w-5 h-5 transition-colors duration-300 ${newTaskText
-              ? 'text-orange-500 dark:text-orange-400'
-              : 'text-stone-400 dark:text-stone-500'
-              }`}
-            strokeWidth={2}
-          />
-        </button>
+
+        <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center">
+          <button
+            onClick={() => setShowRecurrence(!showRecurrence)}
+            disabled={!newTaskText.trim()}
+            className={`p-2 transition-all duration-300 ${!newTaskText.trim() ? 'opacity-30 cursor-not-allowed' : 'hover:opacity-70 active:opacity-50'} ${recurrenceDays.length > 0 ? 'text-orange-500' : 'text-stone-400'}`}
+            aria-label="Set recurrence"
+          >
+            <Repeat2 className="w-4 h-4" strokeWidth={2} />
+          </button>
+
+          <button
+            onClick={handleAddTask}
+            className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center transition-opacity duration-300 hover:opacity-70 active:opacity-50 z-10"
+            aria-label="Add task"
+          >
+            <Plus
+              className={`w-5 h-5 transition-colors duration-300 ${newTaskText
+                ? 'text-orange-500 dark:text-orange-400'
+                : 'text-stone-400 dark:text-stone-500'
+                }`}
+              strokeWidth={2}
+            />
+          </button>
+        </div>
       </div>
     </div>
   )
@@ -137,6 +168,7 @@ interface TaskItemProps {
   onToggle: () => void
   onUpdate: (text: string) => void
   onDelete: () => void
+  onMakeRecurring: (days: number[]) => void
 }
 
 /**
@@ -145,9 +177,11 @@ interface TaskItemProps {
  * Individual task row with support for completion toggling, 
  * inline editing, and deletion. Uses optimistic local state for editing.
  */
-function TaskItem({ task, onToggle, onUpdate, onDelete }: TaskItemProps) {
+function TaskItem({ task, onToggle, onUpdate, onDelete, onMakeRecurring }: TaskItemProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [editText, setEditText] = useState(task.text)
+  const [showRecurrence, setShowRecurrence] = useState(false)
+  const [taskRecurrenceDays, setTaskRecurrenceDays] = useState<number[]>([])
   const inputRef = useRef<HTMLInputElement>(null)
 
   // Focus and select text automatically when entering edit mode
@@ -179,12 +213,30 @@ function TaskItem({ task, onToggle, onUpdate, onDelete }: TaskItemProps) {
     }
   }
 
+  const handleConfirmRecurrence = () => {
+    if (taskRecurrenceDays.length > 0) {
+      onMakeRecurring(taskRecurrenceDays)
+    }
+    setShowRecurrence(false)
+  }
+
   return (
-    <li className="flex items-center gap-2 group">
+    <li className="flex items-center gap-2 group relative">
+      {showRecurrence && (
+        <RecurrencePicker
+          selectedDays={taskRecurrenceDays}
+          onChange={setTaskRecurrenceDays}
+          onClose={() => setShowRecurrence(false)}
+          onConfirm={handleConfirmRecurrence}
+        />
+      )}
+
       {/* SEMANTIC CHECKBOX: Custom rendered for brand alignment. */}
       <button
         onClick={onToggle}
-        className="shrink-0 w-[18px] h-[18px] flex items-center justify-center transition-all duration-500"
+        role="checkbox"
+        aria-checked={task.completed}
+        className="shrink-0 w-[18px] h-[18px] flex items-center justify-center transition-all duration-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
         style={{
           backgroundColor: task.completed ? '#e56f28' : 'transparent',
           border: task.completed ? 'none' : '1.5px solid #d6d3d1'
@@ -209,9 +261,10 @@ function TaskItem({ task, onToggle, onUpdate, onDelete }: TaskItemProps) {
           ref={inputRef}
           type="text"
           value={editText}
-          onChange={(e) => setEditText(e.target.value)}
+          onChange={(e) => setEditText(e.target.value.substring(0, 200))}
           onBlur={handleSave}
           onKeyDown={handleKeyDown}
+          maxLength={200}
           className="flex-1 px-3 py-1 text-sm bg-transparent border-b border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none focus:border-orange-500 dark:focus:border-orange-400 transition-colors duration-500"
         />
       ) : (
@@ -224,6 +277,11 @@ function TaskItem({ task, onToggle, onUpdate, onDelete }: TaskItemProps) {
         >
           <span className="relative inline-block">
             {task.text}
+            {task.templateId && (
+              <span className="inline-flex items-center justify-center ml-2 w-5 h-5 rounded-full bg-orange-50 dark:bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-100 dark:border-orange-500/20">
+                <Repeat2 className="w-3 h-3" strokeWidth={3.5} />
+              </span>
+            )}
             <span
               className="absolute left-0 right-0 top-1/2 h-[1.5px] -translate-y-1/2 origin-left transition-transform duration-500 ease-out"
               style={{
@@ -235,14 +293,29 @@ function TaskItem({ task, onToggle, onUpdate, onDelete }: TaskItemProps) {
         </button>
       )}
 
-      {/* Delete Button - always visible */}
-      <button
-        onClick={onDelete}
-        className="shrink-0 p-1 opacity-40 hover:opacity-100 text-stone-400 dark:text-stone-500 hover:text-red-500 dark:hover:text-red-400 transition-all"
-        aria-label="Delete task"
-      >
-        <X className="w-4 h-4" strokeWidth={2} />
-      </button>
+      <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
+        {!task.templateId && !isEditing && (
+          <button
+            onClick={() => {
+              setTaskRecurrenceDays([])
+              setShowRecurrence(true)
+            }}
+            className="shrink-0 p-1 text-stone-400 dark:text-stone-500 hover:text-orange-500 transition-all"
+            aria-label="Make recurring"
+          >
+            <Repeat2 className="w-3.5 h-3.5" strokeWidth={2} />
+          </button>
+        )}
+
+        {/* Delete Button - always visible */}
+        <button
+          onClick={onDelete}
+          className="shrink-0 p-1 opacity-40 hover:opacity-100 text-stone-400 dark:text-stone-500 hover:text-red-500 dark:hover:text-red-400 transition-all"
+          aria-label="Delete task"
+        >
+          <X className="w-4 h-4" strokeWidth={2} />
+        </button>
+      </div>
     </li>
   )
 }
