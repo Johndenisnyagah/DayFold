@@ -31,8 +31,10 @@ import {
   getYesterdayIncompleteCount,
   syncRecurringTasks,
   addTemplate,
+  updateTemplate,
   deleteTemplate,
-  type UserPreferences
+  type UserPreferences,
+  type RecurrenceTemplate
 } from '@/lib/db'
 import type { DayData, Task } from '@/types'
 
@@ -290,11 +292,15 @@ function App() {
     await syncRecurringTasks(weekDates)
   }, [weekDates])
 
+  const handleUpdateTemplate = useCallback(async (id: number, updates: Partial<RecurrenceTemplate>) => {
+    await updateTemplate(id, updates)
+    await syncRecurringTasks(weekDates)
+  }, [weekDates])
+
   const handleDeleteTemplate = useCallback(async (id: number) => {
     await deleteTemplate(id)
-    // Note: We don't delete existing tasks generated from this template,
-    // which is the common behavior unless specified otherwise.
-  }, [])
+    await syncRecurringTasks(weekDates)
+  }, [weekDates])
 
   const handleThemeChange = useCallback((newTheme: 'light' | 'dark' | 'system') => {
     setTheme(newTheme)
@@ -350,6 +356,7 @@ function App() {
         preferences={preferences}
         onUpdatePreferences={handleUpdatePreferences}
         onThemeChange={handleThemeChange}
+        onUpdateTemplate={handleUpdateTemplate}
         onDeleteTemplate={handleDeleteTemplate}
       />
 

@@ -11,10 +11,20 @@
 export async function requestNotificationPermission(): Promise<NotificationPermission> {
     if (!('Notification' in window)) {
         console.warn('DayFold: Browser does not support notifications.')
+        // Custom check for iOS specifically to help the UI
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
+        if (isIOS) {
+            throw new Error('IOS_LIMITATION')
+        }
         return 'denied'
     }
 
-    return await Notification.requestPermission()
+    try {
+        return await Notification.requestPermission()
+    } catch (err) {
+        console.error('DayFold: Error requesting permission:', err)
+        return 'denied'
+    }
 }
 
 /**

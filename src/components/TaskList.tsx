@@ -184,6 +184,13 @@ function TaskItem({ task, onToggle, onUpdate, onDelete, onMakeRecurring }: TaskI
   const [taskRecurrenceDays, setTaskRecurrenceDays] = useState<number[]>([])
   const inputRef = useRef<HTMLInputElement>(null)
 
+  // Swipe-to-delete state
+  const [swipeOffset, setSwipeOffset] = useState(0)
+  const [startX, setStartX] = useState(0)
+  const [isSwiping, setIsSwiping] = useState(false)
+  const DELETE_THRESHOLD = -70 // Distance to reveal delete button
+  const TRIGGER_THRESHOLD = -150 // Distance to trigger instant delete
+
   // Focus and select text automatically when entering edit mode
   useEffect(() => {
     if (isEditing && inputRef.current) {
@@ -220,101 +227,149 @@ function TaskItem({ task, onToggle, onUpdate, onDelete, onMakeRecurring }: TaskI
     setShowRecurrence(false)
   }
 
+  // Swipe handlers
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (isEditing) return
+    setStartX(e.touches[0].clientX)
+    setIsSwiping(true)
+  }
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!isSwiping || isEditing) return
+    const currentX = e.touches[0].clientX
+    const diff = currentX - startX
+    // Only allow left swipe
+    if (diff < 0) {
+      setSwipeOffset(diff)
+    } else {
+      setSwipeOffset(0)
+    }
+  }
+
+  const handleTouchEnd = () => {
+    if (!isSwiping) return
+    setIsSwiping(false)
+
+    if (swipeOffset < TRIGGER_THRESHOLD) {
+      onDelete()
+      setSwipeOffset(0)
+    } else if (swipeOffset < DELETE_THRESHOLD) {
+      setSwipeOffset(DELETE_THRESHOLD)
+    } else {
+      setSwipeOffset(0)
+    }
+  }
+
   return (
-    <li className="flex items-center gap-2 group relative">
-      {showRecurrence && (
-        <RecurrencePicker
-          selectedDays={taskRecurrenceDays}
-          onChange={setTaskRecurrenceDays}
-          onClose={() => setShowRecurrence(false)}
-          onConfirm={handleConfirmRecurrence}
-        />
-      )}
-
-      {/* SEMANTIC CHECKBOX: Custom rendered for brand alignment. */}
-      <button
-        onClick={onToggle}
-        role="checkbox"
-        aria-checked={task.completed}
-        className="shrink-0 w-[18px] h-[18px] flex items-center justify-center transition-all duration-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
-        style={{
-          backgroundColor: task.completed ? '#e56f28' : 'transparent',
-          border: task.completed ? 'none' : '1.5px solid #d6d3d1'
-        }}
+    <li className="relative group overflow-hidden touch-pan-y">
+      {/* Background Action: Delete Button */}
+      <div
+        className="absolute inset-0 flex justify-end items-center bg-orange-500/80 dark:bg-orange-600/80 transition-opacity duration-200"
+        style={{ opacity: swipeOffset < 0 ? Math.min(Math.abs(swipeOffset) / 70, 1) : 0 }}
       >
-        {task.completed && (
-          <svg
-            className="w-3 h-3 text-white"
-            viewBox="0 0 12 12"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <path d="M2 6l3 3 5-6" strokeLinecap="square" strokeLinejoin="miter" />
-          </svg>
-        )}
-      </button>
-
-      {/* Task Text */}
-      {isEditing ? (
-        <input
-          ref={inputRef}
-          type="text"
-          value={editText}
-          onChange={(e) => setEditText(e.target.value.substring(0, 200))}
-          onBlur={handleSave}
-          onKeyDown={handleKeyDown}
-          maxLength={200}
-          className="flex-1 px-3 py-1 text-sm bg-transparent border-b border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none focus:border-orange-500 dark:focus:border-orange-400 transition-colors duration-500"
-        />
-      ) : (
         <button
-          onClick={() => setIsEditing(true)}
-          className={`flex-1 text-left text-sm py-1 relative transition-colors duration-500 ${task.completed
-            ? 'text-stone-400 dark:text-stone-500'
-            : 'text-stone-700 dark:text-stone-300'
-            }`}
+          onClick={onDelete}
+          className="h-full px-6 text-white font-medium text-sm flex items-center gap-2 active:bg-orange-700 transition-colors"
+          style={{ transform: `translateX(${Math.max(0, 70 + swipeOffset)}px)` }}
         >
-          <span className="relative inline-block">
-            {task.text}
-            {task.templateId && (
-              <span className="inline-flex items-center justify-center ml-2 w-5 h-5 rounded-full bg-orange-50 dark:bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-100 dark:border-orange-500/20">
-                <Repeat2 className="w-3 h-3" strokeWidth={3.5} />
-              </span>
-            )}
-            <span
-              className="absolute left-0 right-0 top-1/2 h-[1.5px] -translate-y-1/2 origin-left transition-transform duration-500 ease-out"
-              style={{
-                backgroundColor: '#d97706',
-                transform: task.completed ? 'scaleX(1)' : 'scaleX(0)'
-              }}
-            />
-          </span>
+          <X className="w-4 h-4" strokeWidth={2.5} />
+          Delete
         </button>
-      )}
+      </div>
 
-      <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
-        {!task.templateId && !isEditing && (
+      {/* Foreground Content */}
+      <div
+        className="flex items-center gap-2 px-2 bg-stone-50 dark:bg-stone-950 relative z-10 transition-transform duration-200 ease-out will-change-transform"
+        style={{ transform: `translateX(${swipeOffset}px)` }}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+      >
+        {showRecurrence && (
+          <RecurrencePicker
+            selectedDays={taskRecurrenceDays}
+            onChange={setTaskRecurrenceDays}
+            onClose={() => setShowRecurrence(false)}
+            onConfirm={handleConfirmRecurrence}
+          />
+        )}
+
+        {/* SEMANTIC CHECKBOX */}
+        <button
+          onClick={onToggle}
+          role="checkbox"
+          aria-checked={task.completed}
+          className="shrink-0 w-[18px] h-[18px] flex items-center justify-center transition-all duration-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+          style={{
+            backgroundColor: task.completed ? '#e56f28' : 'transparent',
+            border: task.completed ? 'none' : '1.5px solid #d6d3d1'
+          }}
+        >
+          {task.completed && (
+            <svg
+              className="w-3 h-3 text-white"
+              viewBox="0 0 12 12"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="M2 6l3 3 5-6" strokeLinecap="square" strokeLinejoin="miter" />
+            </svg>
+          )}
+        </button>
+
+        {/* Task Text */}
+        {isEditing ? (
+          <input
+            ref={inputRef}
+            type="text"
+            value={editText}
+            onChange={(e) => setEditText(e.target.value.substring(0, 200))}
+            onBlur={handleSave}
+            onKeyDown={handleKeyDown}
+            maxLength={200}
+            className="flex-1 px-3 py-1 text-sm bg-transparent border-b border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none focus:border-orange-500 dark:focus:border-orange-400 transition-colors duration-500"
+          />
+        ) : (
           <button
-            onClick={() => {
-              setTaskRecurrenceDays([])
-              setShowRecurrence(true)
-            }}
-            className="shrink-0 p-1 text-stone-400 dark:text-stone-500 hover:text-orange-500 transition-all"
-            aria-label="Make recurring"
+            onClick={() => setIsEditing(true)}
+            className={`flex-1 text-left text-sm py-1 relative transition-colors duration-500 ${task.completed
+              ? 'text-stone-400 dark:text-stone-500'
+              : 'text-stone-700 dark:text-stone-300'
+              }`}
           >
-            <Repeat2 className="w-3.5 h-3.5" strokeWidth={2} />
+            <span className="relative inline-block">
+              {task.text}
+              {task.templateId && (
+                <span className="inline-flex items-center justify-center ml-2 w-5 h-5 rounded-full bg-orange-50 dark:bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-100 dark:border-orange-500/20">
+                  <Repeat2 className="w-3 h-3" strokeWidth={3.5} />
+                </span>
+              )}
+              <span
+                className="absolute left-0 right-0 top-1/2 h-[1.5px] -translate-y-1/2 origin-left transition-transform duration-500 ease-out"
+                style={{
+                  backgroundColor: '#d97706',
+                  transform: task.completed ? 'scaleX(1)' : 'scaleX(0)'
+                }}
+              />
+            </span>
           </button>
         )}
 
-        {/* Delete Button - always visible */}
-        <button
-          onClick={onDelete}
-          className="shrink-0 p-1 opacity-40 hover:opacity-100 text-stone-400 dark:text-stone-500 hover:text-red-500 dark:hover:text-red-400 transition-all"
-          aria-label="Delete task"
-        >
-          <X className="w-4 h-4" strokeWidth={2} />
-        </button>
+        <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
+          {!task.templateId && !isEditing && (
+            <button
+              onClick={() => {
+                setTaskRecurrenceDays([])
+                setShowRecurrence(true)
+              }}
+              className="shrink-0 p-1 text-stone-400 dark:text-stone-500 hover:text-orange-500 transition-all"
+              aria-label="Make recurring"
+            >
+              <Repeat2 className="w-3.5 h-3.5" strokeWidth={2} />
+            </button>
+          )}
+        </div>
       </div>
     </li>
   )

@@ -448,7 +448,7 @@ export async function addTemplate(text: string, daysOfWeek: number[]): Promise<n
   return id as number
 }
 
-async function decryptTemplate(template: RecurrenceTemplate): Promise<RecurrenceTemplate> {
+export async function decryptTemplate(template: RecurrenceTemplate): Promise<RecurrenceTemplate> {
   if (!template.iv) return template
 
   const key = await getMasterKey()
@@ -497,38 +497,59 @@ export async function syncRecurringTasks(dates: Date[]): Promise<void> {
   if (!dates || dates.length === 0) return
 
   try {
-    const templates = await getActiveTemplates()
-    if (templates.length === 0) return
+    // Get all templates to handle cleanup of deactivated/deleted ones
+    const allTemplatesRaw = await db.templates.toArray()
+    const allTemplates = await Promise.all(allTemplatesRaw.map(decryptTemplate))
+    const activeTemplates = allTemplates.filter(t => t.active === true)
 
     for (const date of dates) {
       const dayOfWeek = date.getDay()
       const dateKey = formatDateKey(date)
-
-      // Templates that should have a task today
-      const schedulesToday = templates.filter(t => t.daysOfWeek.includes(dayOfWeek))
-      if (schedulesToday.length === 0) continue
-
       const dayTasks = await getTasksForDate(dateKey)
 
-      for (const template of schedulesToday) {
-        if (!template.id) continue
+      // 1. Cleanup & Update existing recurring tasks
+      for (const task of dayTasks) {
+        if (!task.templateId) continue
 
-        // Check if task exists for this template/date combo
-        // We match by templateId OR by text-match for tasks not yet linked
-        const existingTask = dayTasks.find(t =>
-          t.templateId === template.id ||
-          (t.text.trim().toLowerCase() === template.text.trim().toLowerCase() && !t.templateId)
-        )
+        const template = allTemplates.find(t => t.id === task.templateId)
+        const shouldBeHere = template && template.active && template.daysOfWeek.includes(dayOfWeek)
 
-        if (existingTask) {
-          // If we found a text-match that isn't linked, link it for trackability!
-          if (!existingTask.templateId) {
-            await updateTask(existingTask.id!, { templateId: template.id })
-            existingTask.templateId = template.id // Update local ref for this loop
+        if (!shouldBeHere) {
+          // If template was deleted, deactivated, or schedule changed:
+          // Remove the task if it hasn't been completed yet.
+          if (!task.completed) {
+            await db.tasks.delete(task.id!)
           }
           continue
         }
 
+        // If it should be here, check if text needs updating (only if uncompleted)
+        if (!task.completed && task.text !== template.text) {
+          const { text: encryptedText, iv } = await encryptTask(template.text)
+          await db.tasks.update(task.id!, { text: encryptedText, iv, updatedAt: Date.now() })
+        }
+      }
+
+      // 2. Create missing recurring tasks
+      const schedulesToday = activeTemplates.filter(t => t.daysOfWeek.includes(dayOfWeek))
+      for (const template of schedulesToday) {
+        if (!template.id) continue
+
+        // Check if task already exists for this template/date
+        const exists = dayTasks.some(t => t.templateId === template.id)
+        if (exists) continue
+
+        // Double check for text-match tasks not yet linked (legacy support)
+        const legacyTask = dayTasks.find(t =>
+          !t.templateId && t.text.trim().toLowerCase() === template.text.trim().toLowerCase()
+        )
+
+        if (legacyTask) {
+          await db.tasks.update(legacyTask.id!, { templateId: template.id })
+          continue
+        }
+
+        // Create new task
         const maxOrder = dayTasks.length > 0 ? Math.max(...dayTasks.map(t => t.order)) : -1
         const now = Date.now()
 
@@ -545,7 +566,6 @@ export async function syncRecurringTasks(dates: Date[]): Promise<void> {
         }
 
         await db.tasks.add(newTask)
-        // Decrypt for local push so matching logic works if loop repeats (though usually it doesn't for the same day)
         dayTasks.push({ ...newTask, text: template.text })
       }
     }
