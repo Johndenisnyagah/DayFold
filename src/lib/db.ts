@@ -172,7 +172,7 @@ async function decryptTask(task: Task): Promise<Task> {
   const key = await getMasterKey()
   if (!key) return task
 
-  const decrypted = await decrypt(fromBase64(task.text), fromBase64(task.iv), key)
+  const decrypted = await Dexie.waitFor(decrypt(fromBase64(task.text), fromBase64(task.iv), key))
   return { ...task, text: decrypted }
 }
 
@@ -184,7 +184,7 @@ async function encryptTask(text: string): Promise<{ text: string; iv: string }> 
   const key = await getMasterKey()
   if (!key) return { text, iv: '' }
 
-  const { iv, data } = await encrypt(text, key)
+  const { iv, data } = await Dexie.waitFor(encrypt(text, key))
   return {
     text: toBase64(data),
     iv: toBase64(iv)
@@ -454,7 +454,7 @@ export async function decryptTemplate(template: RecurrenceTemplate): Promise<Rec
   const key = await getMasterKey()
   if (!key) return template
 
-  const decrypted = await decrypt(fromBase64(template.text), fromBase64(template.iv), key)
+  const decrypted = await Dexie.waitFor(decrypt(fromBase64(template.text), fromBase64(template.iv), key))
   return { ...template, text: decrypted }
 }
 
@@ -630,7 +630,7 @@ export async function importData(jsonData: string): Promise<{ tasksImported: num
     for (const template of data.templates) {
       // Check if a similar template already exists (same text and days)
       const existing = await db.templates.filter(t => t.daysOfWeek.join(',') === template.daysOfWeek.join(',')).toArray()
-      const decryptedExisting = await Promise.all(existing.map(decryptTemplate))
+      const decryptedExisting = await Dexie.waitFor(Promise.all(existing.map(decryptTemplate)))
 
       if (decryptedExisting.some(t => t.text === template.text)) {
         continue
@@ -652,7 +652,7 @@ export async function importData(jsonData: string): Promise<{ tasksImported: num
     for (const task of data.tasks) {
       // Check if task already exists on this date with the same text
       const existingOnDate = await db.tasks.where('dateKey').equals(task.dateKey).toArray()
-      const decryptedExisting = await Promise.all(existingOnDate.map(decryptTask))
+      const decryptedExisting = await Dexie.waitFor(Promise.all(existingOnDate.map(decryptTask)))
 
       if (decryptedExisting.some(t => t.text === task.text)) {
         continue
