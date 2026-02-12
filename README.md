@@ -19,6 +19,7 @@ Dayfold is a calm, minimal weekly task manager with iOS-inspired aesthetics. Its
 - **Dark Mode** - Robust, system-aware theme switching with OS-level sync
 - **Customization** - Choose Monday or Sunday as your week start, and manage themes in Settings
 - **Recurring Tasks** - Set tasks to repeat daily, on weekdays, weekends, or custom days of the week with full editing support
+- **Export & Import** - Back up your data to a JSON file or restore from a backup with automatic deduplication
 
 ### Design Philosophy
 - **Calm Aesthetics** - iOS-inspired design with system fonts and subtle animations
@@ -93,6 +94,7 @@ Click the three-dot menu icon to:
 - **Week Start**: Choose Monday or Sunday as your week start.
 - **Manage Recurring Tasks**: View, edit, and delete your active task templates in the settings menu. Edited changes reflect instantly on your tasks.
 - **Notifications**: Enable browser reminders to keep you on track.
+- **Export & Import**: Export your entire task list and recurring templates to a JSON file for backup. Import back at any time; the app ensures no duplicates are created.
 - **Error Protection**: A global error banner will notify you if storage is full or if a database operation fails.
 
 ## Tech Stack

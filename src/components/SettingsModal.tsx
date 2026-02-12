@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { X, Trash2, Repeat2, Bell } from 'lucide-react'
+import { X, Trash2, Repeat2, Bell, Download, Upload, CheckCircle2, AlertCircle } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, type UserPreferences, type RecurrenceTemplate, decryptTemplate } from '@/lib/db'
+import { db, type UserPreferences, type RecurrenceTemplate, decryptTemplate, exportData, importData } from '@/lib/db'
 import { ActivityCalendar } from './ActivityCalendar'
 import { ThemeToggle } from './ThemeToggle'
 import { WeeklyCompletion } from './WeeklyCompletion'
@@ -30,6 +30,56 @@ export function SettingsModal({
     return Promise.all(all.map(decryptTemplate))
   }) || []
   const [notificationError, setNotificationError] = useState<'DENIED' | 'IOS_LIMITATION' | null>(null)
+  const [importStatus, setImportStatus] = useState<{ type: 'success' | 'error', message: string } | null>(null)
+  const [isExporting, setIsExporting] = useState(false)
+  const [isImporting, setIsImporting] = useState(false)
+
+  const handleExport = async () => {
+    try {
+      setIsExporting(true)
+      const data = await exportData()
+      const blob = new Blob([data], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      const date = new Date().toISOString().split('T')[0]
+      a.href = url
+      a.download = `dayfold-backup-${date}.json`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      console.error('Export failed:', err)
+    } finally {
+      setIsExporting(false)
+    }
+  }
+
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    try {
+      setIsImporting(true)
+      setImportStatus(null)
+      const text = await file.text()
+      const result = await importData(text)
+      setImportStatus({
+        type: 'success',
+        message: `Imported ${result.tasksImported} tasks and ${result.templatesImported} templates.`
+      })
+    } catch (err: any) {
+      console.error('Import failed:', err)
+      setImportStatus({
+        type: 'error',
+        message: err.message || 'Failed to import data.'
+      })
+    } finally {
+      setIsImporting(false)
+      // Reset input
+      e.target.value = ''
+    }
+  }
 
   if (!isOpen) return null
 
@@ -248,7 +298,65 @@ export function SettingsModal({
             <div className="border-t border-stone-100 dark:border-stone-800 pt-2 pb-4">
               <ActivityCalendar />
             </div>
+
+            {/* Data Management */}
+            <div className="border-t border-stone-100 dark:border-stone-800 pt-6 pb-8">
+              <label className="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-4 px-1">
+                Data Management
+              </label>
+
+              {importStatus && (
+                <div className={`mb-4 p-3 rounded-xl flex items-start gap-3 animate-in zoom-in-95 duration-200 ${importStatus.type === 'success' ? 'bg-green-50 dark:bg-green-500/10 border border-green-100 dark:border-green-500/20' : 'bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20'}`}>
+                  {importStatus.type === 'success' ? (
+                    <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-400 mt-0.5 shrink-0" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 mt-0.5 shrink-0" />
+                  )}
+                  <p className={`text-xs font-medium leading-relaxed ${importStatus.type === 'success' ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}>
+                    {importStatus.message}
+                  </p>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  onClick={handleExport}
+                  disabled={isExporting}
+                  className="flex items-center justify-center gap-2 py-3 px-4 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 rounded-xl font-medium hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors disabled:opacity-50"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Export JSON</span>
+                </button>
+
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept=".json"
+                    onChange={handleImport}
+                    disabled={isImporting}
+                    className="absolute inset-0 opacity-0 cursor-pointer disabled:cursor-not-allowed"
+                    id="import-upload"
+                  />
+                  <label
+                    htmlFor="import-upload"
+                    className="flex items-center justify-center gap-2 py-3 px-4 bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 rounded-xl font-medium hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors cursor-pointer"
+                  >
+                    <Upload className="w-4 h-4" />
+                    <span>Import JSON</span>
+                  </label>
+                </div>
+              </div>
+              <div className="mt-4 space-y-1 text-center px-1">
+                <p className="text-[11px] text-stone-400 dark:text-stone-500 leading-relaxed">
+                  Export your tasks and recurring templates to a JSON file for backup.
+                </p>
+                <p className="text-[11px] text-stone-400 dark:text-stone-500 leading-relaxed">
+                  Importing will add data without overwriting existing entries.
+                </p>
+              </div>
+            </div>
           </div>
+
         </div>
       </div>
     </>

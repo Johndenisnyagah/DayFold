@@ -573,3 +573,98 @@ export async function syncRecurringTasks(dates: Date[]): Promise<void> {
     console.error('DayFold: Recurring sync failed', error)
   }
 }
+
+// ============================================================================
+// EXPORT AND IMPORT
+// ============================================================================
+
+export interface ExportData {
+  version: number
+  exportDate: number
+  tasks: Task[]
+  templates: RecurrenceTemplate[]
+}
+
+/**
+ * Export all tasks and templates as a JSON string.
+ * All encrypted fields are decrypted before export for portability.
+ */
+export async function exportData(): Promise<string> {
+  const allTasksRaw = await db.tasks.toArray()
+  const allTemplatesRaw = await db.templates.toArray()
+
+  const tasks = await Promise.all(allTasksRaw.map(decryptTask))
+  const templates = await Promise.all(allTemplatesRaw.map(decryptTemplate))
+
+  const exportData: ExportData = {
+    version: 1,
+    exportDate: Date.now(),
+    tasks,
+    templates
+  }
+
+  return JSON.stringify(exportData, null, 2)
+}
+
+/**
+ * Import tasks and templates from a JSON string.
+ * Re-encrypts all text content.
+ */
+export async function importData(jsonData: string): Promise<{ tasksImported: number; templatesImported: number }> {
+  const data: ExportData = JSON.parse(jsonData)
+
+  if (!data.tasks || !data.templates) {
+    throw new Error('Invalid export file format.')
+  }
+
+  let tasksImported = 0
+  let templatesImported = 0
+
+  await db.transaction('rw', db.tasks, db.templates, async () => {
+    // Import Templates
+    for (const template of data.templates) {
+      // Check if a similar template already exists (same text and days)
+      const existing = await db.templates.filter(t => t.daysOfWeek.join(',') === template.daysOfWeek.join(',')).toArray()
+      const decryptedExisting = await Promise.all(existing.map(decryptTemplate))
+
+      if (decryptedExisting.some(t => t.text === template.text)) {
+        continue
+      }
+
+      const { text: encryptedText, iv } = await encryptTask(template.text)
+      await db.templates.add({
+        ...template,
+        id: undefined, // Let Dexie generate new ID
+        text: encryptedText,
+        iv,
+        createdAt: template.createdAt || Date.now(),
+        updatedAt: template.updatedAt || Date.now()
+      })
+      templatesImported++
+    }
+
+    // Import Tasks
+    for (const task of data.tasks) {
+      // Check if task already exists on this date with the same text
+      const existingOnDate = await db.tasks.where('dateKey').equals(task.dateKey).toArray()
+      const decryptedExisting = await Promise.all(existingOnDate.map(decryptTask))
+
+      if (decryptedExisting.some(t => t.text === task.text)) {
+        continue
+      }
+
+      const { text: encryptedText, iv } = await encryptTask(task.text)
+      await db.tasks.add({
+        ...task,
+        id: undefined, // Let Dexie generate new ID
+        text: encryptedText,
+        iv,
+        createdAt: task.createdAt || Date.now(),
+        updatedAt: task.updatedAt || Date.now()
+      })
+      tasksImported++
+    }
+  })
+
+  return { tasksImported, templatesImported }
+}
