@@ -620,7 +620,12 @@ export async function importData(jsonData: string): Promise<{ tasksImported: num
   let tasksImported = 0
   let templatesImported = 0
 
-  await db.transaction('rw', db.tasks, db.templates, async () => {
+  // Pre-fetch key to avoid hits to db.preferences inside the transaction if possible,
+  // but we must still include db.preferences in the transaction scope because
+  // decryptTask/decryptTemplate calls getMasterKey.
+  await getMasterKey()
+
+  await db.transaction('rw', [db.tasks, db.templates, db.preferences], async () => {
     // Import Templates
     for (const template of data.templates) {
       // Check if a similar template already exists (same text and days)
