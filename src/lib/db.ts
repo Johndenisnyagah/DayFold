@@ -53,6 +53,22 @@ export interface UserPreferences {
   lastNotificationSent?: string          // Tracked as "YYYY-MM-DD HH:mm" to prevent duplicates
 }
 
+// Decryption Cache - Minimizes expensive window.crypto calls by storing
+// previously decrypted results in memory.
+const MAX_CACHE_SIZE = 500
+const decryptionCache = new Map<string, string>()
+
+/**
+ * Add item to cache with simple size limit (FIFO-ish)
+ */
+function addToCache(key: string, value: string) {
+  if (decryptionCache.size >= MAX_CACHE_SIZE) {
+    const firstKey = decryptionCache.keys().next().value
+    if (firstKey !== undefined) decryptionCache.delete(firstKey)
+  }
+  decryptionCache.set(key, value)
+}
+
 /**
  * Dexie Database Class
  * Defines the IndexedDB schema and table structure
@@ -165,14 +181,24 @@ export async function getTasksForDate(dateKey: string): Promise<Task[]> {
 /**
  * Internal helper to decrypt a task's text if iv is present.
  * Uses window.crypto AES-GCM decryption with the master key.
+ * Implements memoization to avoid redundant crypto operations.
  */
 async function decryptTask(task: Task): Promise<Task> {
   if (!task.iv) return task
+
+  // Cache lookup
+  const cacheKey = `${task.iv}:${task.text}`
+  const cached = decryptionCache.get(cacheKey)
+  if (cached) return { ...task, text: cached }
 
   const key = await getMasterKey()
   if (!key) return task
 
   const decrypted = await Dexie.waitFor(decrypt(fromBase64(task.text), fromBase64(task.iv), key))
+
+  // Update cache
+  addToCache(cacheKey, decrypted)
+
   return { ...task, text: decrypted }
 }
 
@@ -207,8 +233,8 @@ export async function addTask(dateKey: string, text: string): Promise<number> {
   try {
     const trimmedText = text.trim().substring(0, 200)
 
-    // Get the highest order for this date
-    const tasks = await getTasksForDate(dateKey)
+    // Get the highest order for this date without decryption
+    const tasks = await db.tasks.where('dateKey').equals(dateKey).toArray()
     const maxOrder = tasks.length > 0 ? Math.max(...tasks.map(t => t.order)) : -1
 
     const { text: encryptedText, iv } = await encryptTask(trimmedText)
@@ -359,15 +385,18 @@ export async function carryOverIncompleteTasks(): Promise<number> {
   yesterday.setDate(yesterday.getDate() - 1)
   const yesterdayKey = formatDateKey(yesterday)
 
-  // Get today's tasks to check if we've already carried over
-  const todayTasks = await getTasksForDate(today)
-  const alreadyCarriedOver = todayTasks.some(t => t.carriedFrom === yesterdayKey)
+  // Check if we've already carried over without decryption
+  const alreadyCarriedOver = await db.tasks
+    .where('dateKey').equals(today)
+    .and(t => t.carriedFrom === yesterdayKey)
+    .limit(1)
+    .count() > 0
 
   if (alreadyCarriedOver) {
     return 0 // Already carried over today
   }
 
-  // Get incomplete tasks from yesterday
+  // Get incomplete tasks from yesterday (decrypted because we need the text)
   const yesterdayTasks = await getTasksForDate(yesterdayKey)
   const incompleteTasks = yesterdayTasks.filter(t => !t.completed)
 
@@ -375,8 +404,8 @@ export async function carryOverIncompleteTasks(): Promise<number> {
     return 0
   }
 
-  // Get max order for today - only count incomplete tasks
-  // This ensures imported tasks appear at the bottom
+  // Get max order for today without decryption
+  const todayTasks = await db.tasks.where('dateKey').equals(today).toArray()
   const incompleteTodayTasks = todayTasks.filter(t => !t.completed)
   const maxOrder = incompleteTodayTasks.length > 0
     ? Math.max(...incompleteTodayTasks.map(t => t.order))
@@ -413,16 +442,22 @@ export async function getYesterdayIncompleteCount(): Promise<number> {
   yesterday.setDate(yesterday.getDate() - 1)
   const yesterdayKey = formatDateKey(yesterday)
 
-  // Check if already imported today
-  const todayTasks = await getTasksForDate(today)
-  const alreadyCarriedOver = todayTasks.some(t => t.carriedFrom === yesterdayKey)
+  // Check if already imported today without full fetch/decryption
+  const alreadyCarriedOver = await db.tasks
+    .where('dateKey').equals(today)
+    .and(t => t.carriedFrom === yesterdayKey)
+    .limit(1)
+    .count() > 0
 
   if (alreadyCarriedOver) {
     return 0 // Already imported, don't show banner
   }
 
-  const yesterdayTasks = await getTasksForDate(yesterdayKey)
-  return yesterdayTasks.filter(t => !t.completed).length
+  // Count incomplete tasks directly in DB
+  return await db.tasks
+    .where('dateKey').equals(yesterdayKey)
+    .and(t => !t.completed)
+    .count()
 }
 
 // ============================================================================
@@ -451,10 +486,19 @@ export async function addTemplate(text: string, daysOfWeek: number[]): Promise<n
 export async function decryptTemplate(template: RecurrenceTemplate): Promise<RecurrenceTemplate> {
   if (!template.iv) return template
 
+  // Cache lookup
+  const cacheKey = `${template.iv}:${template.text}`
+  const cached = decryptionCache.get(cacheKey)
+  if (cached) return { ...template, text: cached }
+
   const key = await getMasterKey()
   if (!key) return template
 
   const decrypted = await Dexie.waitFor(decrypt(fromBase64(template.text), fromBase64(template.iv), key))
+
+  // Update cache
+  addToCache(cacheKey, decrypted)
+
   return { ...template, text: decrypted }
 }
 
