@@ -135,6 +135,35 @@ export async function initializePreferences() {
 }
 
 /**
+ * Decryption cache to avoid expensive cryptographic operations on every fetch.
+ * Uses a simple LRU-style eviction policy with a fixed limit.
+ */
+const decryptionCache = new Map<string, string>()
+const CACHE_LIMIT = 1000
+
+function addToCache(iv: string, ciphertext: string, plaintext: string) {
+  const cacheKey = `${iv}:${ciphertext}`
+  if (decryptionCache.has(cacheKey)) {
+    // Refresh position to maintain LRU order
+    decryptionCache.delete(cacheKey)
+  } else if (decryptionCache.size >= CACHE_LIMIT) {
+    // Simple eviction: remove the first (oldest) entry
+    const oldestKey = decryptionCache.keys().next().value
+    if (oldestKey !== undefined) decryptionCache.delete(oldestKey)
+  }
+  decryptionCache.set(cacheKey, plaintext)
+}
+
+/**
+ * Clear the decryption cache.
+ * Should be called if the encryption context changes.
+ */
+export function clearDecryptionCache() {
+  decryptionCache.clear()
+  memoizedKey = null
+}
+
+/**
  * Get the master encryption key from preferences
  */
 let memoizedKey: CryptoKey | null = null
@@ -172,7 +201,17 @@ async function decryptTask(task: Task): Promise<Task> {
   const key = await getMasterKey()
   if (!key) return task
 
+  const cacheKey = `${task.iv}:${task.text}`
+  const cached = decryptionCache.get(cacheKey)
+  if (cached) {
+    // Refresh cache position for LRU
+    decryptionCache.delete(cacheKey)
+    decryptionCache.set(cacheKey, cached)
+    return { ...task, text: cached }
+  }
+
   const decrypted = await Dexie.waitFor(decrypt(fromBase64(task.text), fromBase64(task.iv), key))
+  addToCache(task.iv, task.text, decrypted)
   return { ...task, text: decrypted }
 }
 
@@ -185,9 +224,14 @@ async function encryptTask(text: string): Promise<{ text: string; iv: string }> 
   if (!key) return { text, iv: '' }
 
   const { iv, data } = await Dexie.waitFor(encrypt(text, key))
+  const encryptedText = toBase64(data)
+  const ivText = toBase64(iv)
+
+  addToCache(ivText, encryptedText, text)
+
   return {
-    text: toBase64(data),
-    iv: toBase64(iv)
+    text: encryptedText,
+    iv: ivText
   }
 }
 
@@ -454,7 +498,17 @@ export async function decryptTemplate(template: RecurrenceTemplate): Promise<Rec
   const key = await getMasterKey()
   if (!key) return template
 
+  const cacheKey = `${template.iv}:${template.text}`
+  const cached = decryptionCache.get(cacheKey)
+  if (cached) {
+    // Refresh cache position for LRU
+    decryptionCache.delete(cacheKey)
+    decryptionCache.set(cacheKey, cached)
+    return { ...template, text: cached }
+  }
+
   const decrypted = await Dexie.waitFor(decrypt(fromBase64(template.text), fromBase64(template.iv), key))
+  addToCache(template.iv, template.text, decrypted)
   return { ...template, text: decrypted }
 }
 
@@ -620,9 +674,8 @@ export async function importData(jsonData: string): Promise<{ tasksImported: num
   let tasksImported = 0
   let templatesImported = 0
 
-  // Pre-fetch key to avoid hits to db.preferences inside the transaction if possible,
-  // but we must still include db.preferences in the transaction scope because
-  // decryptTask/decryptTemplate calls getMasterKey.
+  // Pre-fetch key and clear cache to ensure we're using fresh encryption context
+  clearDecryptionCache()
   await getMasterKey()
 
   await db.transaction('rw', [db.tasks, db.templates, db.preferences], async () => {
