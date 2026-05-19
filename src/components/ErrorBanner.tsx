@@ -11,7 +11,7 @@ export function ErrorBanner({ message, onClear }: ErrorBannerProps) {
 
     useEffect(() => {
         if (message) {
-            setIsVisible(true)
+            requestAnimationFrame(() => setIsVisible(true))
             const timer = setTimeout(() => {
                 setIsVisible(false)
                 setTimeout(onClear, 300) // Wait for exit animation
