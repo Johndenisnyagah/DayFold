@@ -463,12 +463,18 @@ function TemplateItem({ template, onUpdate, onDelete, dayLabels }: TemplateItemP
         <button
           onClick={() => setIsEditing(true)}
           className="p-2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 transition-colors"
+          aria-label="Edit template"
         >
           <Repeat2 className="w-4 h-4" />
         </button>
         <button
-          onClick={onDelete}
+          onClick={() => {
+            if (window.confirm(`Are you sure you want to delete the recurring task "${template.text}"?`)) {
+              onDelete()
+            }
+          }}
           className="p-2 text-stone-400 hover:text-red-500 transition-colors"
+          aria-label="Delete template"
         >
           <Trash2 className="w-4 h-4" />
         </button>

@@ -299,6 +299,7 @@ function TaskItem({ task, onToggle, onUpdate, onDelete, onMakeRecurring }: TaskI
           onClick={onToggle}
           role="checkbox"
           aria-checked={task.completed}
+          aria-label={task.completed ? `Mark "${task.text}" as incomplete` : `Mark "${task.text}" as complete`}
           className="shrink-0 w-[18px] h-[18px] flex items-center justify-center transition-all duration-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
           style={{
             backgroundColor: task.completed ? '#e56f28' : 'transparent',

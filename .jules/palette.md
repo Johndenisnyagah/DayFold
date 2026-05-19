@@ -1,0 +1,3 @@
+## 2025-05-19 - [Accessibility & Safety Baseline]
+**Learning:** Icon-only buttons (Edit/Delete in Settings, recurrence icon in TaskList) and ambiguous initials (S/M/T in RecurrencePicker) were missing ARIA descriptions. In a minimalist UI like DayFold, these small semantic additions are crucial for screen reader users. Additionally, destructive actions on recurring templates lacked confirmation, which is a significant UX risk for a local-first app.
+**Action:** Always verify that icon-only buttons have `aria-label` and that toggle states are communicated via `aria-pressed` or dynamic labels. Use `window.confirm` for destructive template management.
