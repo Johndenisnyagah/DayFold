@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, type KeyboardEvent } from 'react'
+import { useState, useRef, useEffect, type KeyboardEvent, memo, useCallback } from 'react'
 import { X, Plus, Forward, Repeat2 } from 'lucide-react'
 import type { Task } from '@/types'
 import { RecurrencePicker } from './RecurrencePicker'
@@ -35,6 +35,13 @@ export function TaskList({
   const [newTaskText, setNewTaskText] = useState('')
   const [showRecurrence, setShowRecurrence] = useState(false)
   const [recurrenceDays, setRecurrenceDays] = useState<number[]>([])
+
+  /**
+   * Stable reference for making an existing task recurring.
+   */
+  const handleMakeRecurring = useCallback((id: number, text: string, days: number[]) => {
+    onAddTemplate(text, days, id)
+  }, [onAddTemplate])
 
   /**
    * Dispatches the add task action and resets local input state.
@@ -91,10 +98,10 @@ export function TaskList({
             <TaskItem
               key={task.id}
               task={task}
-              onToggle={() => task.id && onToggleTask(task.id)}
-              onUpdate={(text) => task.id && onUpdateTask(task.id, text)}
-              onDelete={() => task.id && onDeleteTask(task.id)}
-              onMakeRecurring={(days) => onAddTemplate(task.text, days, task.id)}
+              onToggle={onToggleTask}
+              onUpdate={onUpdateTask}
+              onDelete={onDeleteTask}
+              onMakeRecurring={handleMakeRecurring}
             />
           ))}
         </ul>
@@ -165,10 +172,10 @@ export function TaskList({
 
 interface TaskItemProps {
   task: Task
-  onToggle: () => void
-  onUpdate: (text: string) => void
-  onDelete: () => void
-  onMakeRecurring: (days: number[]) => void
+  onToggle: (id: number) => void
+  onUpdate: (id: number, text: string) => void
+  onDelete: (id: number) => void
+  onMakeRecurring: (id: number, text: string, days: number[]) => void
 }
 
 /**
@@ -177,7 +184,7 @@ interface TaskItemProps {
  * Individual task row with support for completion toggling, 
  * inline editing, and deletion. Uses optimistic local state for editing.
  */
-function TaskItem({ task, onToggle, onUpdate, onDelete, onMakeRecurring }: TaskItemProps) {
+const TaskItem = memo(({ task, onToggle, onUpdate, onDelete, onMakeRecurring }: TaskItemProps) => {
   const [isEditing, setIsEditing] = useState(false)
   const [editText, setEditText] = useState(task.text)
   const [showRecurrence, setShowRecurrence] = useState(false)
@@ -203,8 +210,8 @@ function TaskItem({ task, onToggle, onUpdate, onDelete, onMakeRecurring }: TaskI
    * Validates and persists text updates.
    */
   const handleSave = () => {
-    if (editText.trim() && editText !== task.text) {
-      onUpdate(editText.trim())
+    if (task.id && editText.trim() && editText !== task.text) {
+      onUpdate(task.id, editText.trim())
     } else {
       setEditText(task.text)
     }
@@ -221,8 +228,8 @@ function TaskItem({ task, onToggle, onUpdate, onDelete, onMakeRecurring }: TaskI
   }
 
   const handleConfirmRecurrence = () => {
-    if (taskRecurrenceDays.length > 0) {
-      onMakeRecurring(taskRecurrenceDays)
+    if (task.id && taskRecurrenceDays.length > 0) {
+      onMakeRecurring(task.id, task.text, taskRecurrenceDays)
     }
     setShowRecurrence(false)
   }
@@ -251,7 +258,7 @@ function TaskItem({ task, onToggle, onUpdate, onDelete, onMakeRecurring }: TaskI
     setIsSwiping(false)
 
     if (swipeOffset < TRIGGER_THRESHOLD) {
-      onDelete()
+      if (task.id) onDelete(task.id)
       setSwipeOffset(0)
     } else if (swipeOffset < DELETE_THRESHOLD) {
       setSwipeOffset(DELETE_THRESHOLD)
@@ -268,7 +275,7 @@ function TaskItem({ task, onToggle, onUpdate, onDelete, onMakeRecurring }: TaskI
         style={{ opacity: swipeOffset < 0 ? Math.min(Math.abs(swipeOffset) / 70, 1) : 0 }}
       >
         <button
-          onClick={onDelete}
+          onClick={() => task.id && onDelete(task.id)}
           className="h-full px-6 text-white font-medium text-sm flex items-center gap-2 active:bg-orange-700 transition-colors"
           style={{ transform: `translateX(${Math.max(0, 70 + swipeOffset)}px)` }}
         >
@@ -296,7 +303,7 @@ function TaskItem({ task, onToggle, onUpdate, onDelete, onMakeRecurring }: TaskI
 
         {/* SEMANTIC CHECKBOX */}
         <button
-          onClick={onToggle}
+          onClick={() => task.id && onToggle(task.id)}
           role="checkbox"
           aria-checked={task.completed}
           className="shrink-0 w-[18px] h-[18px] flex items-center justify-center transition-all duration-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
@@ -373,4 +380,18 @@ function TaskItem({ task, onToggle, onUpdate, onDelete, onMakeRecurring }: TaskI
       </div>
     </li>
   )
-}
+}, (prevProps, nextProps) => {
+  // Custom comparator for React.memo to prevent unnecessary re-renders
+  return (
+    prevProps.task.id === nextProps.task.id &&
+    prevProps.task.text === nextProps.task.text &&
+    prevProps.task.completed === nextProps.task.completed &&
+    prevProps.task.order === nextProps.task.order &&
+    prevProps.task.templateId === nextProps.task.templateId &&
+    prevProps.task.updatedAt === nextProps.task.updatedAt &&
+    prevProps.onToggle === nextProps.onToggle &&
+    prevProps.onUpdate === nextProps.onUpdate &&
+    prevProps.onDelete === nextProps.onDelete &&
+    prevProps.onMakeRecurring === nextProps.onMakeRecurring
+  )
+})

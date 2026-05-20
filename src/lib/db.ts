@@ -207,12 +207,15 @@ async function decryptTask(task: Task): Promise<Task> {
     // Refresh cache position for LRU
     decryptionCache.delete(cacheKey)
     decryptionCache.set(cacheKey, cached)
-    return { ...task, text: cached }
+    // BOLT OPTIMIZATION: Mutate object text to avoid unnecessary allocations during bulk decryption
+    task.text = cached
+    return task
   }
 
   const decrypted = await Dexie.waitFor(decrypt(fromBase64(task.text), fromBase64(task.iv), key))
   addToCache(task.iv, task.text, decrypted)
-  return { ...task, text: decrypted }
+  task.text = decrypted
+  return task
 }
 
 /**
@@ -504,12 +507,15 @@ export async function decryptTemplate(template: RecurrenceTemplate): Promise<Rec
     // Refresh cache position for LRU
     decryptionCache.delete(cacheKey)
     decryptionCache.set(cacheKey, cached)
-    return { ...template, text: cached }
+    // BOLT OPTIMIZATION: Mutate object text to avoid unnecessary allocations during bulk decryption
+    template.text = cached
+    return template
   }
 
   const decrypted = await Dexie.waitFor(decrypt(fromBase64(template.text), fromBase64(template.iv), key))
   addToCache(template.iv, template.text, decrypted)
-  return { ...template, text: decrypted }
+  template.text = decrypted
+  return template
 }
 
 export async function getActiveTemplates(): Promise<RecurrenceTemplate[]> {
