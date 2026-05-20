@@ -47,6 +47,7 @@ export function RecurrencePicker({ selectedDays, onChange, onClose, onConfirm }:
                     <button
                         onClick={onClose}
                         className="p-1 rounded-lg text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-zinc-800 transition-colors"
+                        aria-label="Close recurrence picker"
                     >
                         <X className="w-4 h-4" />
                     </button>
