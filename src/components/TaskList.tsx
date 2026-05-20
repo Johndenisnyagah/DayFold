@@ -117,15 +117,22 @@ export function TaskList({
           />
         )}
 
-        <input
-          type="text"
-          value={newTaskText}
-          onChange={(e) => setNewTaskText(e.target.value.substring(0, 200))}
-          onKeyDown={handleKeyDown}
-          placeholder={recurrenceDays.length > 0 ? "Repeat this task..." : "Add a task..."}
-          className="w-full px-3 py-2 pr-20 text-sm bg-transparent text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none border-b border-transparent"
-          maxLength={200}
-        />
+        <div className="relative flex items-center">
+          <input
+            type="text"
+            value={newTaskText}
+            onChange={(e) => setNewTaskText(e.target.value.substring(0, 200))}
+            onKeyDown={handleKeyDown}
+            placeholder={recurrenceDays.length > 0 ? "Repeat this task..." : "Add a task..."}
+            className="w-full px-3 py-2 pr-20 text-sm bg-transparent text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none border-b border-transparent"
+            maxLength={200}
+          />
+          {newTaskText.length > 150 && (
+            <span className="absolute right-20 text-[10px] font-medium text-stone-400 dark:text-stone-500 tabular-nums animate-in fade-in duration-300">
+              {200 - newTaskText.length}
+            </span>
+          )}
+        </div>
         {/* Animated underline indicator */}
         <span
           className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-orange-500 dark:bg-orange-400 origin-left transition-transform duration-500 ease-out"
@@ -299,7 +306,8 @@ function TaskItem({ task, onToggle, onUpdate, onDelete, onMakeRecurring }: TaskI
           onClick={onToggle}
           role="checkbox"
           aria-checked={task.completed}
-          className="shrink-0 w-[18px] h-[18px] flex items-center justify-center transition-all duration-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+          aria-label={`Mark "${task.text}" as ${task.completed ? 'incomplete' : 'complete'}`}
+          className="shrink-0 w-[18px] h-[18px] flex items-center justify-center transition-all duration-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40"
           style={{
             backgroundColor: task.completed ? '#e56f28' : 'transparent',
             border: task.completed ? 'none' : '1.5px solid #d6d3d1'
@@ -320,19 +328,27 @@ function TaskItem({ task, onToggle, onUpdate, onDelete, onMakeRecurring }: TaskI
 
         {/* Task Text */}
         {isEditing ? (
-          <input
-            ref={inputRef}
-            type="text"
-            value={editText}
-            onChange={(e) => setEditText(e.target.value.substring(0, 200))}
-            onBlur={handleSave}
-            onKeyDown={handleKeyDown}
-            maxLength={200}
-            className="flex-1 px-3 py-1 text-sm bg-transparent border-b border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none focus:border-orange-500 dark:focus:border-orange-400 transition-colors duration-500"
-          />
+          <div className="flex-1 relative flex items-center">
+            <input
+              ref={inputRef}
+              type="text"
+              value={editText}
+              onChange={(e) => setEditText(e.target.value.substring(0, 200))}
+              onBlur={handleSave}
+              onKeyDown={handleKeyDown}
+              maxLength={200}
+              className="w-full px-3 py-1 text-sm bg-transparent border-b border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none focus:border-orange-500 dark:focus:border-orange-400 transition-colors duration-500"
+            />
+            {editText.length > 150 && (
+              <span className="absolute right-2 text-[10px] font-medium text-stone-400 dark:text-stone-500 tabular-nums animate-in fade-in duration-300">
+                {200 - editText.length}
+              </span>
+            )}
+          </div>
         ) : (
           <button
             onClick={() => setIsEditing(true)}
+            aria-label={`Edit task: ${task.text}`}
             className={`flex-1 text-left text-sm py-1 relative transition-colors duration-500 ${task.completed
               ? 'text-stone-400 dark:text-stone-500'
               : 'text-stone-700 dark:text-stone-300'
@@ -341,7 +357,11 @@ function TaskItem({ task, onToggle, onUpdate, onDelete, onMakeRecurring }: TaskI
             <span className="relative inline-block">
               {task.text}
               {task.templateId && (
-                <span className="inline-flex items-center justify-center ml-2 w-5 h-5 rounded-full bg-orange-50 dark:bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-100 dark:border-orange-500/20">
+                <span
+                  title="Recurring task"
+                  aria-label="Recurring task"
+                  className="inline-flex items-center justify-center ml-2 w-5 h-5 rounded-full bg-orange-50 dark:bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-100 dark:border-orange-500/20"
+                >
                   <Repeat2 className="w-3 h-3" strokeWidth={3.5} />
                 </span>
               )}
