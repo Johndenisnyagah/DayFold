@@ -25,6 +25,7 @@ export function ThemeToggle({ theme, onThemeChange }: ThemeToggleProps) {
             : 'text-stone-400 dark:text-stone-500 hover:text-stone-900 dark:hover:text-stone-100'
             }`}
           title={label}
+          aria-label={label}
         >
           <Icon className="w-4 h-4" strokeWidth={2} />
         </button>

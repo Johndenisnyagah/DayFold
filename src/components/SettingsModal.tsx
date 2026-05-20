@@ -68,11 +68,11 @@ export function SettingsModal({
         type: 'success',
         message: `Imported ${result.tasksImported} tasks and ${result.templatesImported} templates.`
       })
-    } catch (err: any) {
+    } catch (err) {
       console.error('Import failed:', err)
       setImportStatus({
         type: 'error',
-        message: err.message || 'Failed to import data.'
+        message: err instanceof Error ? err.message : 'Failed to import data.'
       })
     } finally {
       setIsImporting(false)
@@ -104,6 +104,7 @@ export function SettingsModal({
             <button
               onClick={onClose}
               className="p-1 rounded-lg text-stone-400 dark:text-stone-500 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
+              aria-label="Close settings"
             >
               <X className="w-5 h-5" strokeWidth={2} />
             </button>
@@ -196,8 +197,8 @@ export function SettingsModal({
                           } else {
                             setNotificationError('DENIED')
                           }
-                        } catch (err: any) {
-                          if (err.message === 'IOS_LIMITATION') {
+                        } catch (err) {
+                          if (err instanceof Error && err.message === 'IOS_LIMITATION') {
                             setNotificationError('IOS_LIMITATION')
                           } else {
                             setNotificationError('DENIED')
@@ -463,12 +464,18 @@ function TemplateItem({ template, onUpdate, onDelete, dayLabels }: TemplateItemP
         <button
           onClick={() => setIsEditing(true)}
           className="p-2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 transition-colors"
+          aria-label="Edit template"
         >
           <Repeat2 className="w-4 h-4" />
         </button>
         <button
-          onClick={onDelete}
+          onClick={() => {
+            if (window.confirm('Delete this recurring task template?')) {
+              onDelete()
+            }
+          }}
           className="p-2 text-stone-400 hover:text-red-500 transition-colors"
+          aria-label="Delete template"
         >
           <Trash2 className="w-4 h-4" />
         </button>

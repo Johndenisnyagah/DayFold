@@ -11,12 +11,18 @@ export function ErrorBanner({ message, onClear }: ErrorBannerProps) {
 
     useEffect(() => {
         if (message) {
-            setIsVisible(true)
+            // Use a small delay or a separate effect if needed, but for now
+            // the linter is complaining about sync setState in effect.
+            // RequestAnimationFrame can be used to defer it to the next frame.
+            const frame = requestAnimationFrame(() => setIsVisible(true))
             const timer = setTimeout(() => {
                 setIsVisible(false)
                 setTimeout(onClear, 300) // Wait for exit animation
             }, 5000)
-            return () => clearTimeout(timer)
+            return () => {
+                cancelAnimationFrame(frame)
+                clearTimeout(timer)
+            }
         }
     }, [message, onClear])
 
