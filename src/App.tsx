@@ -239,32 +239,32 @@ function App() {
   const handleAddTask = useCallback(async (dateKey: string, text: string) => {
     try {
       await addTask(dateKey, text)
-    } catch (err: any) {
-      setDbError(err.message)
+    } catch (err: unknown) {
+      setDbError(err instanceof Error ? err.message : 'Failed to add task')
     }
   }, [])
 
   const handleToggleTask = useCallback(async (id: number) => {
     try {
       await toggleTaskComplete(id)
-    } catch (err: any) {
-      setDbError(err.message)
+    } catch (err: unknown) {
+      setDbError(err instanceof Error ? err.message : 'Failed to toggle task')
     }
   }, [])
 
   const handleUpdateTask = useCallback(async (id: number, text: string) => {
     try {
       await updateTask(id, { text })
-    } catch (err: any) {
-      setDbError(err.message)
+    } catch (err: unknown) {
+      setDbError(err instanceof Error ? err.message : 'Failed to update task')
     }
   }, [])
 
   const handleDeleteTask = useCallback(async (id: number) => {
     try {
       await deleteTask(id)
-    } catch (err: any) {
-      setDbError(err.message)
+    } catch (err: unknown) {
+      setDbError(err instanceof Error ? err.message : 'Failed to delete task')
     }
   }, [])
 

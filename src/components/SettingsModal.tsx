@@ -68,11 +68,11 @@ export function SettingsModal({
         type: 'success',
         message: `Imported ${result.tasksImported} tasks and ${result.templatesImported} templates.`
       })
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Import failed:', err)
       setImportStatus({
         type: 'error',
-        message: err.message || 'Failed to import data.'
+        message: err instanceof Error ? err.message : 'Failed to import data.'
       })
     } finally {
       setIsImporting(false)
@@ -196,8 +196,8 @@ export function SettingsModal({
                           } else {
                             setNotificationError('DENIED')
                           }
-                        } catch (err: any) {
-                          if (err.message === 'IOS_LIMITATION') {
+                        } catch (err: unknown) {
+                          if (err instanceof Error && err.message === 'IOS_LIMITATION') {
                             setNotificationError('IOS_LIMITATION')
                           } else {
                             setNotificationError('DENIED')
