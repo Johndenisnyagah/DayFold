@@ -9,13 +9,13 @@ interface RecurrencePickerProps {
 
 export function RecurrencePicker({ selectedDays, onChange, onClose, onConfirm }: RecurrencePickerProps) {
     const days = [
-        { label: 'S', value: 0 },
-        { label: 'M', value: 1 },
-        { label: 'T', value: 2 },
-        { label: 'W', value: 3 },
-        { label: 'T', value: 4 },
-        { label: 'F', value: 5 },
-        { label: 'S', value: 6 },
+        { label: 'S', value: 0, full: 'Sunday' },
+        { label: 'M', value: 1, full: 'Monday' },
+        { label: 'T', value: 2, full: 'Tuesday' },
+        { label: 'W', value: 3, full: 'Wednesday' },
+        { label: 'T', value: 4, full: 'Thursday' },
+        { label: 'F', value: 5, full: 'Friday' },
+        { label: 'S', value: 6, full: 'Saturday' },
     ]
 
     const toggleDay = (value: number) => {
@@ -60,6 +60,8 @@ export function RecurrencePicker({ selectedDays, onChange, onClose, onConfirm }:
                             <button
                                 key={day.value}
                                 onClick={() => toggleDay(day.value)}
+                                aria-label={day.full}
+                                aria-pressed={isSelected}
                                 className={`
                   w-8 h-8 rounded-full text-[10px] font-bold transition-all duration-200
                   ${isSelected

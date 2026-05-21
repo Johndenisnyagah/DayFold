@@ -1,0 +1,3 @@
+## 2025-05-15 - [Accessible Calendar & Contextual Feedback]
+**Learning:** Heatmap/Contribution calendars are visually rich but screen-reader blind. Using `role="img"` with a generated `aria-label` describing the date and completion status makes them fully accessible. Additionally, character counters are most effective when they only appear as the user approaches a hard limit (e.g., >75%), reducing visual noise during normal usage.
+**Action:** Always provide descriptive status labels for grid-based visual data and use "approaching-limit" triggers for non-essential feedback elements like counters.

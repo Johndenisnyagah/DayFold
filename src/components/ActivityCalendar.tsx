@@ -119,9 +119,18 @@ export function ActivityCalendar({ currentDate = new Date() }: ActivityCalendarP
                                 dotColor = 'bg-black dark:bg-zinc-400'
                             }
 
+                            const fullDate = date.toLocaleDateString(undefined, {
+                                month: 'long',
+                                day: 'numeric',
+                                year: 'numeric'
+                            })
+                            const accessibilityLabel = `${fullDate}: ${status === 'completed' ? 'All tasks completed' : status === 'incomplete' ? 'Tasks remaining' : 'No tasks'}`
+
                             return (
                                 <div
                                     key={dateKey}
+                                    role="img"
+                                    aria-label={accessibilityLabel}
                                     style={{ width: `${100 / 7}%` }}
                                     className={`
                                         aspect-square flex flex-col items-center justify-between py-1.5 px-0.5 transition-all duration-300

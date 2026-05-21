@@ -123,9 +123,14 @@ export function TaskList({
           onChange={(e) => setNewTaskText(e.target.value.substring(0, 200))}
           onKeyDown={handleKeyDown}
           placeholder={recurrenceDays.length > 0 ? "Repeat this task..." : "Add a task..."}
-          className="w-full px-3 py-2 pr-20 text-sm bg-transparent text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none border-b border-transparent"
+          className="w-full px-3 py-2 pr-32 text-sm bg-transparent text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none border-b border-transparent"
           maxLength={200}
         />
+        {newTaskText.length > 150 && (
+          <span className="absolute right-20 top-1/2 -translate-y-1/2 text-[10px] font-mono text-stone-400 tabular-nums animate-in fade-in duration-300">
+            {newTaskText.length}/200
+          </span>
+        )}
         {/* Animated underline indicator */}
         <span
           className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-orange-500 dark:bg-orange-400 origin-left transition-transform duration-500 ease-out"
@@ -299,6 +304,7 @@ function TaskItem({ task, onToggle, onUpdate, onDelete, onMakeRecurring }: TaskI
           onClick={onToggle}
           role="checkbox"
           aria-checked={task.completed}
+          aria-label={`Mark "${task.text}" as ${task.completed ? 'incomplete' : 'complete'}`}
           className="shrink-0 w-[18px] h-[18px] flex items-center justify-center transition-all duration-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
           style={{
             backgroundColor: task.completed ? '#e56f28' : 'transparent',
@@ -320,16 +326,23 @@ function TaskItem({ task, onToggle, onUpdate, onDelete, onMakeRecurring }: TaskI
 
         {/* Task Text */}
         {isEditing ? (
-          <input
-            ref={inputRef}
-            type="text"
-            value={editText}
-            onChange={(e) => setEditText(e.target.value.substring(0, 200))}
-            onBlur={handleSave}
-            onKeyDown={handleKeyDown}
-            maxLength={200}
-            className="flex-1 px-3 py-1 text-sm bg-transparent border-b border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none focus:border-orange-500 dark:focus:border-orange-400 transition-colors duration-500"
-          />
+          <div className="flex-1 relative">
+            <input
+              ref={inputRef}
+              type="text"
+              value={editText}
+              onChange={(e) => setEditText(e.target.value.substring(0, 200))}
+              onBlur={handleSave}
+              onKeyDown={handleKeyDown}
+              maxLength={200}
+              className="w-full px-3 py-1 pr-16 text-sm bg-transparent border-b border-stone-200 dark:border-stone-700 text-stone-900 dark:text-stone-100 focus:outline-none focus:border-orange-500 dark:focus:border-orange-400 transition-colors duration-500"
+            />
+            {editText.length > 150 && (
+              <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-mono text-stone-400 tabular-nums animate-in fade-in duration-300">
+                {editText.length}/200
+              </span>
+            )}
+          </div>
         ) : (
           <button
             onClick={() => setIsEditing(true)}
