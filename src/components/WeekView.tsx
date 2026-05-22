@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState } from 'react'
+import { useRef, useEffect, useState, memo } from 'react'
 import type { DayData, Task } from '@/types'
 import { TaskList } from './TaskList'
 
@@ -19,10 +19,12 @@ interface WeekViewProps {
 /**
  * WeekView Component
  * 
- * A vertical accordion layout representing the 7 days of the currently viewed week.
- * Orchestrates animations and layout for individual day items.
+ * PERFORMANCE OPTIMIZATION:
+ * Wrapped in React.memo and refactored to pass stable handler references to DayItem.
+ * This prevents the entire week view from re-rendering when only one day's tasks change
+ * or when global app state (like theme) updates.
  */
-export function WeekView({
+export const WeekView = memo(({
   days,
   expandedDateKey,
   onDayExpand,
@@ -34,7 +36,7 @@ export function WeekView({
   yesterdayIncompleteCount,
   onCarryOverTasks,
   onAddTemplate
-}: WeekViewProps) {
+}: WeekViewProps) => {
   return (
     <div className="w-full max-w-lg mx-auto">
       <div className="flex flex-col divide-y divide-stone-200/60 dark:divide-stone-700/60">
@@ -43,9 +45,9 @@ export function WeekView({
             key={day.dateKey}
             day={day}
             isExpanded={expandedDateKey === day.dateKey}
-            onExpand={() => onDayExpand(day.dateKey)}
+            onExpand={onDayExpand}
             tasks={tasks[day.dateKey] || []}
-            onAddTask={(text) => onAddTask(day.dateKey, text)}
+            onAddTask={onAddTask}
             onToggleTask={onToggleTask}
             onUpdateTask={onUpdateTask}
             onDeleteTask={onDeleteTask}
@@ -57,14 +59,14 @@ export function WeekView({
       </div>
     </div>
   )
-}
+})
 
 interface DayItemProps {
   day: DayData
   isExpanded: boolean
-  onExpand: () => void
+  onExpand: (dateKey: string) => void
   tasks: Task[]
-  onAddTask: (text: string) => void
+  onAddTask: (dateKey: string, text: string) => void
   onToggleTask: (id: number) => void
   onUpdateTask: (id: number, text: string) => void
   onDeleteTask: (id: number) => void
@@ -76,10 +78,12 @@ interface DayItemProps {
 /**
  * DayItem Component
  * 
- * Individual row in the week view. Features an iOS-style accordion 
- * that expands to reveal a TaskList with smooth height transitions.
+ * PERFORMANCE OPTIMIZATION:
+ * Wrapped in React.memo to skip reconciliation if props haven't changed.
+ * Handlers are now stable references that accept the day's dateKey as an argument,
+ * allowing us to avoid creating new arrow functions on every render of the parent WeekView.
  */
-function DayItem({
+const DayItem = memo(({
   day,
   isExpanded,
   onExpand,
@@ -91,7 +95,7 @@ function DayItem({
   yesterdayIncompleteCount,
   onCarryOverTasks,
   onAddTemplate
-}: DayItemProps) {
+}: DayItemProps) => {
   const contentRef = useRef<HTMLDivElement>(null)
   const [contentHeight, setContentHeight] = useState(0)
 
@@ -127,7 +131,7 @@ function DayItem({
     <div className={`transition-opacity duration-300 ${dayOpacity}`}>
       {/* Day Header Button */}
       <button
-        onClick={onExpand}
+        onClick={() => onExpand(day.dateKey)}
         className="flex items-center justify-between w-full text-left group active:opacity-60 transition-all duration-150"
       >
         <div className="flex-1 py-8">
@@ -183,7 +187,7 @@ function DayItem({
         <div ref={contentRef} className="pb-6 pt-2">
           <TaskList
             tasks={tasks}
-            onAddTask={onAddTask}
+            onAddTask={(text) => onAddTask(day.dateKey, text)}
             onToggleTask={onToggleTask}
             onUpdateTask={onUpdateTask}
             onDeleteTask={onDeleteTask}
@@ -196,4 +200,4 @@ function DayItem({
       </div>
     </div>
   )
-}
+})
