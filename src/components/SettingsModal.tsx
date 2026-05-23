@@ -394,13 +394,21 @@ function TemplateItem({ template, onUpdate, onDelete, dayLabels }: TemplateItemP
   if (isEditing) {
     return (
       <div className="p-3 bg-stone-50 dark:bg-stone-800/80 rounded-xl border border-orange-500/30 dark:border-orange-500/20 space-y-3 animate-in zoom-in-95 duration-200">
-        <input
-          type="text"
-          value={editText}
-          onChange={(e) => setEditText(e.target.value.substring(0, 200))}
-          className="w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg px-3 py-1.5 text-sm text-stone-900 dark:text-stone-100 focus:outline-none focus:border-orange-500 transition-colors"
-          autoFocus
-        />
+        <div className="relative">
+          <input
+            type="text"
+            value={editText}
+            onChange={(e) => setEditText(e.target.value.substring(0, 200))}
+            maxLength={200}
+            className="w-full bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-lg px-3 py-1.5 pr-16 text-sm text-stone-900 dark:text-stone-100 focus:outline-none focus:border-orange-500 transition-colors"
+            autoFocus
+          />
+          {editText.length > 150 && (
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-stone-400 tabular-nums pointer-events-none">
+              {editText.length}/200
+            </span>
+          )}
+        </div>
         <div className="flex items-center justify-between">
           <div className="flex gap-1.5">
             {dayLabels.map((label, i) => (
